@@ -222,6 +222,62 @@ def build_site_data(curr: dict[str, dict], now: datetime) -> dict:
     return {"updatedAt": now.strftime("%Y-%m-%d %H:%M"), "count": len(items), "items": items}
 
 
+# ---------------------------------------------------------------- 쿠팡 파트너스
+
+PRODUCTS_PATH = ROOT / "docs" / "products.json"
+# 사이트의 카테고리 → 쿠팡 검색어
+GEAR_KEYWORDS = {
+    "camp": "캠핑용품", "yoga": "요가매트", "swim": "수영용품", "tennis": "테니스용품",
+    "soccer": "풋살화", "golf": "파크골프채", "pingpong": "탁구라켓", "badminton": "배드민턴라켓",
+}
+
+
+def coupang_get(path_with_query: str, access: str, secret: str) -> dict:
+    import hashlib, hmac
+    signed = datetime.now(timezone.utc).strftime("%y%m%dT%H%M%SZ")
+    path, _, query = path_with_query.partition("?")
+    msg = signed + "GET" + path + query
+    sig = hmac.new(secret.encode(), msg.encode(), hashlib.sha256).hexdigest()
+    auth = f"CEA algorithm=HmacSHA256, access-key={access}, signed-date={signed}, signature={sig}"
+    req = urllib.request.Request("https://api-gateway.coupang.com" + path_with_query,
+                                 headers={"Authorization": auth, "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=20) as res:
+        return json.loads(res.read().decode("utf-8"))
+
+
+def update_products(now: datetime) -> None:
+    """키가 있을 때만, 하루 한 번 카테고리별 상품을 받아 docs/products.json 에 저장.
+    호출량 제한(시간당 30회 미만)을 지키려고 하루 8회만 호출한다."""
+    access = os.environ.get("COUPANG_ACCESS_KEY", "").strip()
+    secret = os.environ.get("COUPANG_SECRET_KEY", "").strip()
+    if not (access and secret):
+        return
+    old = load_json(PRODUCTS_PATH, {})
+    if old.get("updatedAt", "")[:10] == now.strftime("%Y-%m-%d"):
+        return
+    from urllib.parse import quote
+    items, ok = {}, 0
+    for key, kw in GEAR_KEYWORDS.items():
+        try:
+            data = coupang_get(
+                f"/v2/providers/affiliate_open_api/apis/openapi/v1/products/search?keyword={quote(kw)}&limit=6",
+                access, secret)
+            rows = (data.get("data") or {}).get("productData") or []
+            items[key] = [{"name": r.get("productName", ""), "price": r.get("productPrice"),
+                           "image": r.get("productImage", ""), "url": r.get("productUrl", "")}
+                          for r in rows if r.get("productUrl")]
+            ok += 1
+        except Exception as exc:
+            print(f"쿠팡 {kw} 실패: {exc}", file=sys.stderr)
+            items[key] = (old.get("items") or {}).get(key, [])
+        time.sleep(2)
+    if not ok:  # 전부 실패하면 저장하지 않고 다음 실행 때 다시 시도
+        print("쿠팡 상품 갱신 실패 — 다음에 재시도", file=sys.stderr)
+        return
+    save_json(PRODUCTS_PATH, {"updatedAt": now.strftime("%Y-%m-%d %H:%M"), "items": items})
+    print("쿠팡 상품 갱신 완료")
+
+
 # ---------------------------------------------------------------- 실행
 
 def main() -> int:
@@ -266,6 +322,10 @@ def main() -> int:
     save_json(STATE_PATH, curr)
     save_json(SENT_PATH, sent)
     save_json(SITE_DATA_PATH, build_site_data(curr, now))
+    try:
+        update_products(now)
+    except Exception as exc:  # 상품 갱신 실패가 수집을 막지 않도록
+        print(f"상품 갱신 건너뜀: {exc}", file=sys.stderr)
     return 0
 
 
