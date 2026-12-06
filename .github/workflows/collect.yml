@@ -25,11 +25,13 @@ jobs:
         env:
           SEOUL_API_KEY: ${{ secrets.SEOUL_API_KEY }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          COUPANG_ACCESS_KEY: ${{ secrets.COUPANG_ACCESS_KEY }}
+          COUPANG_SECRET_KEY: ${{ secrets.COUPANG_SECRET_KEY }}
         run: python collector.py
       - name: 상태 저장
         run: |
           git config user.name "yeyak-bot"
           git config user.email "yeyak-bot@users.noreply.github.com"
-          git add data docs/data.json
+          git add data docs/data.json docs/products.json 2>/dev/null || git add data docs/data.json
           git diff --cached --quiet || git commit -m "update $(date -u +%Y-%m-%dT%H:%M)"
           git push
