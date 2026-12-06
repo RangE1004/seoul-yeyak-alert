@@ -67,6 +67,21 @@ main{max-width:1080px;margin:0 auto;padding:18px}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);padding:9px 15px;border-radius:999px;cursor:pointer;font-weight:600;font-size:14px;display:flex;gap:6px;align-items:center}
 .chip .dot{width:8px;height:8px;border-radius:50%}
+.chip .cnt{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;font-weight:700}
+.chip .cnt i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.chip .cnt.g i{background:var(--open)} .chip .cnt.w i{background:var(--closed)}
+.chip .cnt.w{color:var(--faint);font-weight:600}
+.chip.on .cnt.w{color:inherit;opacity:.7}
+.toggle{display:flex;align-items:center;gap:10px;margin:2px 2px 4px;cursor:pointer;font-size:14px;font-weight:600;user-select:none}
+.toggle small{color:var(--faint);font-weight:500}
+.toggle input{position:absolute;opacity:0;pointer-events:none}
+.toggle .sw{width:40px;height:24px;border-radius:999px;background:var(--line);position:relative;flex:0 0 auto;transition:.2s}
+.toggle .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s}
+.toggle input:checked+.sw{background:var(--open)}
+.toggle input:checked+.sw::after{left:19px}
+.legend-inline{display:flex;gap:12px;font-size:12px;color:var(--faint);margin:0 2px 6px}
+.legend-inline span{display:inline-flex;align-items:center;gap:5px}.legend-inline i{width:8px;height:8px;border-radius:50%}
+.loadmore{display:block;margin:14px auto 0;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:11px 20px;font-weight:700;cursor:pointer}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .search{display:flex;gap:8px;margin-bottom:6px}
 .search input{flex:1;min-width:0;font:inherit;padding:12px 14px 12px 40px;border-radius:13px;border:1px solid var(--line);background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%238b929c' stroke-width='2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='m13 13 4 4'/%3E%3C/svg%3E") 13px center no-repeat;color:var(--ink)}
@@ -144,9 +159,8 @@ footer{max-width:1080px;margin:30px auto 0;padding:0 18px;color:var(--faint);fon
 <div class="top"><div class="top-in">
   <div class="logo"><i>⛺</i>예약알림 서울</div>
   <nav class="nav" id="nav">
-    <button data-v="home" class="on">오픈 예정</button>
-    <button data-v="cal">달력</button>
-    <button data-v="open">지금 접수중</button>
+    <button data-v="home" class="on">예약 목록</button>
+    <button data-v="cal">오픈 달력</button>
     <button data-v="class">🎨 문화센터</button>
   </nav>
   <div class="spacer"></div>
@@ -160,14 +174,15 @@ footer{max-width:1080px;margin:30px auto 0;padding:0 18px;color:var(--faint);fon
     <select id="area" aria-label="지역"><option value="">전체 지역</option></select>
   </div>
   <div class="chips" id="chips"></div>
+  <label class="toggle" id="toggleWrap"><input type="checkbox" id="showWait"><span class="sw"></span>
+    <span>예정·대기 중인 내용 보기 <small>(접수 예정, 마감, 일시중지 등)</small></span></label>
   <div id="view"></div>
 </main>
 <footer>데이터: 서울 열린데이터광장 · 서울시 공공서비스예약 정보 · <span id="upd"></span> 기준<br>실제 예약은 각 항목의 서울시 예약 페이지에서 진행하세요.</footer>
 
 <nav class="tabbar" id="tabbar">
-  <button data-v="home" class="on"><span>🔔</span>오픈 예정</button>
+  <button data-v="home" class="on"><span>📋</span>목록</button>
   <button data-v="cal"><span>📅</span>달력</button>
-  <button data-v="open"><span>✅</span>접수중</button>
   <button data-v="class"><span>🎨</span>문화센터</button>
 </nav>
 
@@ -193,7 +208,8 @@ const catOf = it => {
   return "etc";
 };
 const CAT = Object.fromEntries(CATS.map(c=>[c.k,c]));
-const st = { view:"home", cat:"all", month:null, sel:null, open:{} };
+const st = { view:"home", cat:"all", month:null, sel:null, open:{}, wait:false, lim:{} };
+const PAGE = 24;
 
 // 테마
 const saved = (()=>{try{return localStorage.getItem("theme")}catch(e){return null}})();
@@ -296,43 +312,55 @@ function renderHero(){
   clearInterval(timer); tick(); timer=setInterval(tick,1000);
 }
 
+function baseFiltered(){
+  const q = $("#q").value.trim(), area = $("#area").value;
+  return D.items.filter(it => (!area||it.area===area) && (!q||(it.name+it.place).includes(q)));
+}
 function renderChips(){
-  const all = D.items;
+  const base = baseFiltered();
   $("#chips").innerHTML = CATS.map(c=>{
-    const n = c.k==="all"?all.length:all.filter(it=>catOf(it)===c.k).length;
-    if (!n) return "";
-    return `<button class="chip ${st.cat===c.k?"on":""}" data-cat="${c.k}">${c.k!=="all"?`<span class="dot" style="background:${c.c}"></span>`:""}${c.n} <span style="opacity:.6">${n}</span></button>`;
+    const list = c.k==="all" ? base : base.filter(it=>catOf(it)===c.k);
+    if (!list.length && c.k!=="all") return "";
+    const g = list.filter(it=>phase(it)==="open").length, w = list.length - g;
+    return `<button class="chip ${st.cat===c.k?"on":""}" data-cat="${c.k}">${c.n}
+      <span class="cnt g" title="지금 신청 가능"><i></i>${g}</span><span class="cnt w" title="예정·대기 중"><i></i>${w}</span></button>`;
   }).join("");
 }
 
-function renderHome(){
-  const now = new Date();
-  const gs = groups(filtered().filter(it=>toD(it.rcptBegin)>now));
-  if (!gs.length) return `<div class="empty">조건에 맞는 오픈 예정이 없어요.</div>`;
+function section(key, title, sub, gs){
+  if (!gs.length) return "";
+  const lim = st.lim[key] || PAGE;
+  return `<div class="sec-h"><h3>${title}</h3><span class="n">${sub} · ${gs.length}곳</span></div>
+    <div class="grid">${gs.slice(0,lim).map(card).join("")}</div>
+    ${gs.length>lim?`<button class="loadmore" data-lim="${key}">${gs.length-lim}곳 더 보기</button>`:""}`;
+}
+function byDaySections(gs){
   const byDay = {}; gs.forEach(g=>(byDay[dayKey(g.begin)] ||= []).push(g));
   return Object.keys(byDay).sort().map(k=>{
     const r = relLabel(k);
-    return `<div class="sec-h"><h3>${dayTitle(k)}</h3>${r?`<span class="rel">${r}</span>`:""}<span class="n">${byDay[k].length}곳</span></div>
+    return `<div class="sec-h"><h3>${dayTitle(k)}</h3>${r?`<span class="rel">${r}</span>`:""}<span class="n">${byDay[k].length}곳 오픈</span></div>
       <div class="grid">${byDay[k].map(card).join("")}</div>`;
   }).join("");
 }
-
-function renderOpen(){
-  const gs = groups(filtered().filter(it=>phase(it)==="open")).sort((a,b)=>a.end.localeCompare(b.end));
-  if (!gs.length) return `<div class="empty">지금 접수중인 곳이 없어요.</div>`;
-  return `<div class="sec-h"><h3>지금 바로 예약할 수 있어요</h3><span class="n">마감 임박순</span></div><div class="grid">${gs.map(card).join("")}</div>`;
+function listView(list, openTitle){
+  const now = new Date();
+  const openG = groups(list.filter(it=>phase(it)==="open")).sort((a,b)=>a.end.localeCompare(b.end));
+  let html = section("open", openTitle, "마감 임박순", openG) || `<div class="empty">지금 신청할 수 있는 곳이 없어요.</div>`;
+  if (st.wait){
+    const soon = groups(list.filter(it=>toD(it.rcptBegin)>now));
+    const rest = groups(list.filter(it=>phase(it)==="closed"));
+    if (soon.length) html += `<div class="sec-h" style="margin-top:34px"><h3>⏰ 접수 예정</h3><span class="n">${soon.length}곳</span></div>` + byDaySections(soon);
+    html += section("rest", "⏸ 대기 중", "마감·일시중지·안내중", rest);
+  }
+  return html;
+}
+function renderHome(){
+  return listView(filtered(), "✅ 지금 신청할 수 있어요");
 }
 
 function renderClass(){
-  const q = $("#q").value.trim(), area = $("#area").value, now = new Date();
-  const list = D.items.filter(it => catOf(it)==="class" && (!area||it.area===area) && (!q||(it.name+it.place).includes(q)));
-  if (!list.length) return `<div class="empty">조건에 맞는 강좌가 없어요.</div>`;
-  const soon = groups(list.filter(it=>toD(it.rcptBegin)>now));
-  const open = groups(list.filter(it=>phase(it)==="open")).sort((a,b)=>a.end.localeCompare(b.end));
-  return `<div class="class-hero"><b>🎨 구민 문화센터·강좌</b><span>서울시와 자치구가 여는 교육 강좌와 프로그램을 모았어요. 대부분 무료이거나 저렴해요.</span></div>`
-    + (soon.length?`<div class="sec-h"><h3>곧 신청이 열려요</h3><span class="n">${soon.length}곳</span></div><div class="grid">${soon.map(card).join("")}</div>`:"")
-    + `<div class="sec-h"><h3>지금 신청할 수 있어요</h3><span class="n">마감 임박순 · ${open.length}곳</span></div>`
-    + (open.length?`<div class="grid">${open.map(card).join("")}</div>`:`<div class="empty">지금 신청 가능한 강좌가 없어요.</div>`);
+  const list = baseFiltered().filter(it => catOf(it)==="class");
+  return `<div class="class-hero"><b>🎨 구민 문화센터·강좌</b><span>서울시와 자치구가 여는 교육 강좌와 프로그램을 모았어요. 대부분 무료이거나 저렴해요.</span></div>` + listView(list, "✅ 지금 신청할 수 있는 강좌");
 }
 
 function renderCal(){
@@ -360,8 +388,9 @@ function renderCal(){
 function render(){
   renderChips();
   const v=$("#view");
-  v.innerHTML = st.view==="home"?renderHome():st.view==="open"?renderOpen():st.view==="class"?renderClass():renderCal();
+  v.innerHTML = st.view==="home"?renderHome():st.view==="class"?renderClass():renderCal();
   $("#chips").style.display = st.view==="class"?"none":"";
+  $("#toggleWrap").style.display = st.view==="cal"?"none":"";
   $("#hero").style.display = st.view==="home"?"":"none";
   if (st.view==="cal"){
     $("#prev").onclick=()=>{st.month=new Date(st.month.getFullYear(),st.month.getMonth()-1,1);st.sel=null;render();};
@@ -369,12 +398,14 @@ function render(){
     v.querySelectorAll(".c[data-day]").forEach(c=>c.onclick=()=>{if(c.dataset.day){st.sel=c.dataset.day;render();}});
   }
   v.querySelectorAll("[data-more]").forEach(b=>b.onclick=()=>{st.open[b.dataset.more]=1;render();});
+  v.querySelectorAll("[data-lim]").forEach(b=>b.onclick=()=>{const k=b.dataset.lim; st.lim[k]=(st.lim[k]||PAGE)+PAGE; render();});
 }
 
 function setView(v){ st.view=v; document.querySelectorAll("#nav button,#tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.v===v)); render(); scrollTo({top:0}); }
 document.querySelectorAll("#nav button,#tabbar button").forEach(b=>b.onclick=()=>setView(b.dataset.v));
-$("#chips").onclick = e => { const b=e.target.closest("[data-cat]"); if(b){st.cat=b.dataset.cat;render();} };
-$("#q").addEventListener("input",render); $("#area").addEventListener("change",render);
+$("#chips").onclick = e => { const b=e.target.closest("[data-cat]"); if(b){st.cat=b.dataset.cat;st.lim={};render();} };
+$("#showWait").addEventListener("change",e=>{st.wait=e.target.checked; st.lim={}; render();});
+$("#q").addEventListener("input",()=>{st.lim={};render();}); $("#area").addEventListener("change",render);
 
 [...new Set(D.items.map(i=>i.area))].sort().forEach(a=>$("#area").insertAdjacentHTML("beforeend",`<option>${esc(a)}</option>`));
 $("#upd").textContent = D.updatedAt;
