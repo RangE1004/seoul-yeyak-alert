@@ -336,6 +336,119 @@ def update_products(now: datetime) -> None:
     print("쿠팡 상품 갱신 완료")
 
 
+# ---------------------------------------------------------------- 다시 열림 기록 · 오픈 패턴 · 캘린더 피드
+
+EVENTS_PATH = ROOT / "data" / "events.json"
+HISTORY_PATH = ROOT / "data" / "history.json"
+
+
+def place_key(item: dict) -> str:
+    place = (item.get("PLACENM") or "").split(">")[-1].strip()
+    return f"{place}|{item.get('MINCLASSNM', '')}"
+
+
+def update_events(events: list[dict], now: datetime) -> list[dict]:
+    """다시 열림(REOPEN) 이벤트를 48시간 동안 보관해 사이트에 보여준다."""
+    log = load_json(EVENTS_PATH, [])
+    for ev in events:
+        if ev["type"] == "REOPEN":
+            log.append({"id": ev["item"]["SVCID"], "type": "REOPEN", "at": now.strftime("%Y-%m-%d %H:%M")})
+    cutoff = (now - timedelta(hours=48)).strftime("%Y-%m-%d %H:%M")
+    seen, out = set(), []
+    for e in sorted(log, key=lambda x: x["at"], reverse=True):
+        if e["at"] >= cutoff and e["id"] not in seen:
+            seen.add(e["id"]); out.append(e)
+    save_json(EVENTS_PATH, out)
+    return out
+
+
+def update_patterns(curr: dict[str, dict]) -> dict:
+    """장소별 접수 시작 시각 이력을 쌓고, 두 달 이상 같은 패턴이면 '보통 매월 15일경 오후 2시'를 만든다."""
+    hist = load_json(HISTORY_PATH, {})
+    for item in curr.values():
+        b = (item.get("RCPTBGNDT") or "")[:16]
+        if len(b) == 16:
+            k = place_key(item)
+            lst = hist.setdefault(k, [])
+            if b not in lst:
+                lst.append(b)
+                hist[k] = sorted(lst)[-24:]
+    save_json(HISTORY_PATH, hist)
+    from collections import Counter
+    out = {}
+    for k, lst in hist.items():
+        by_month = {}
+        for b in lst:
+            by_month.setdefault(b[:7], b)  # 달마다 가장 이른 시작
+        if len(by_month) < 2:
+            continue
+        starts = list(by_month.values())
+        hours = Counter(s[11:16] for s in starts).most_common(1)[0]
+        days = sorted(int(s[8:10]) for s in starts)
+        if hours[1] < 2 or days[-1] - days[0] > 2:  # 시각이 맞고, 날짜가 ±1일 안쪽일 때만
+            continue
+        day = Counter(days).most_common(1)[0][0]
+        H, M = int(hours[0][:2]), int(hours[0][3:])
+        t = f"{'오전' if H < 12 else '오후'} {H % 12 or 12}시" + (f" {M}분" if M else "")
+        out[k] = {"text": f"보통 매월 {day}일경 {t} 오픈", "months": len(by_month)}
+    return out
+
+
+FEEDS = {"camp": "캠핑장", "sport": "체육시설", "class": "문화센터·강좌", "all": "전체"}
+
+
+def feed_cat(item: dict) -> str:
+    if item.get("MINCLASSNM") == "캠핑장" or "캠핑" in item.get("SVCNM", ""):
+        return "camp"
+    if item.get("DIV") == "교육":
+        return "class"
+    if item.get("DIV") == "체육시설":
+        return "sport"
+    return "other"
+
+
+def ics_escape(s: str) -> str:
+    return s.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+
+
+def write_feeds(curr: dict[str, dict], now: datetime) -> None:
+    """곧 열리는 접수 일정을 카테고리별 구독용 캘린더(.ics)로 만든다. 하루 전·10분 전 알림 포함."""
+    groups = {}
+    for item in curr.values():
+        b = parse_dt(item.get("RCPTBGNDT"))
+        if not b or b <= now or b > now + timedelta(days=60):
+            continue
+        g = groups.setdefault((place_key(item), item["RCPTBGNDT"][:16]), {"items": [], "begin": b, "cat": feed_cat(item)})
+        g["items"].append(item)
+    stamp = now.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    (ROOT / "docs" / "cal").mkdir(parents=True, exist_ok=True)
+    for fk, fname in FEEDS.items():
+        lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//yeyak-alert//KO", "CALSCALE:GREGORIAN",
+                 f"X-WR-CALNAME:예약알림 서울 · {fname} 오픈", "X-WR-TIMEZONE:Asia/Seoul",
+                 "REFRESH-INTERVAL;VALUE=DURATION:PT6H",
+                 "BEGIN:VTIMEZONE", "TZID:Asia/Seoul", "BEGIN:STANDARD", "DTSTART:19700101T000000",
+                 "TZOFFSETFROM:+0900", "TZOFFSETTO:+0900", "TZNAME:KST", "END:STANDARD", "END:VTIMEZONE"]
+        for (pk, b), g in sorted(groups.items(), key=lambda x: x[1]["begin"]):
+            if fk != "all" and g["cat"] != fk:
+                continue
+            first = g["items"][0]
+            place = pk.split("|")[0]
+            title = place if len(g["items"]) > 1 else first["SVCNM"]
+            uid = f"{first['SVCID']}-{b.replace(' ', '').replace(':', '').replace('-', '')}@yeyak-alert"
+            st = g["begin"].strftime("%Y%m%dT%H%M%S")
+            en = (g["begin"] + timedelta(minutes=30)).strftime("%Y%m%dT%H%M%S")
+            desc = f"서울시 공공서비스예약 접수 시작 ({len(g['items'])}개 항목)\n{first['SVCURL']}"
+            lines += ["BEGIN:VEVENT", f"UID:{uid}", f"DTSTAMP:{stamp}",
+                      f"DTSTART;TZID=Asia/Seoul:{st}", f"DTEND;TZID=Asia/Seoul:{en}",
+                      f"SUMMARY:{ics_escape('[예약 오픈] ' + title)}", f"DESCRIPTION:{ics_escape(desc)}",
+                      f"URL:{first['SVCURL']}",
+                      "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:내일 예약 오픈", "TRIGGER:-P1D", "END:VALARM",
+                      "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:10분 뒤 예약 오픈", "TRIGGER:-PT10M", "END:VALARM",
+                      "END:VEVENT"]
+        lines.append("END:VCALENDAR")
+        (ROOT / "docs" / "cal" / f"{fk}.ics").write_text("\r\n".join(lines) + "\r\n", encoding="utf-8")
+
+
 # ---------------------------------------------------------------- 실행
 
 def main() -> int:
@@ -389,6 +502,9 @@ def main() -> int:
     save_json(STATE_PATH, curr)
     save_json(SENT_PATH, sent)
     save_json(SITE_DATA_PATH, build_site_data(curr, now))
+    save_json(ROOT / "docs" / "events.json", update_events(events, now))
+    save_json(ROOT / "docs" / "patterns.json", update_patterns(curr))
+    write_feeds(curr, now)
     save_json(ROOT / "docs" / "meta.json", {"updatedAt": now.strftime("%Y-%m-%d %H:%M"), "count": len(curr)})
     try:
         update_products(now)
