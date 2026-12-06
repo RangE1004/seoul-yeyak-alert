@@ -195,7 +195,7 @@ main{max-width:1080px;margin:0 auto;padding:18px}
 .hero-gear{margin-top:14px}.hero-gear .gear-h{color:rgba(255,255,255,.85)}
 .hero-gear .gear-row a{background:rgba(255,255,255,.95);color:#111318}
 .card-foot{align-items:stretch}
-.ad-line{display:flex;align-items:center;gap:6px;margin:0 20px 12px;padding:6px;border-radius:12px;background:var(--surface2)}
+.ad-line{display:flex;align-items:center;gap:6px;margin:-4px 20px 16px;padding:6px;border-radius:12px;background:var(--surface);border:1px dashed var(--line)}
 .al-main{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
 .al-main img,.al-noimg{width:40px;height:40px;flex:0 0 40px;border-radius:8px;object-fit:cover;background:#fff;display:grid;place-items:center}
 .al-txt{min-width:0;display:flex;flex-direction:column;line-height:1.3}
@@ -221,6 +221,12 @@ main{max-width:1080px;margin:0 auto;padding:18px}
 .toast .x{background:none;color:inherit;opacity:.7;padding:7px}
 @media (max-width:760px){ .ggrid{grid-template-columns:repeat(2,1fr)} .toast{bottom:calc(84px + env(safe-area-inset-bottom))} .gear-btn span{display:none} }
 .disclose{font-size:12px;color:var(--faint);text-align:center;margin-top:6px}
+.notice{background:var(--surface2);color:var(--sub);font-size:13px;text-align:center;padding:7px 14px;border-bottom:1px solid var(--line)}
+.notice b{color:var(--ink)}
+.adtag{display:inline-block;font-size:11px;font-weight:800;border:1px solid currentColor;border-radius:5px;padding:0 5px;margin-right:4px;opacity:.85}
+.disclose.strong{font-size:13px;color:var(--sub);font-weight:600}
+footer p{margin:6px 0} footer a{color:var(--sub)}
+.linkbtn{border:0;background:none;color:var(--sub);text-decoration:underline;font:inherit;cursor:pointer;padding:0}
 .empty{text-align:center;color:var(--faint);padding:50px 0}
 footer{max-width:1080px;margin:30px auto 0;padding:0 18px;color:var(--faint);font-size:12px;text-align:center}
 
@@ -257,6 +263,7 @@ footer{max-width:1080px;margin:30px auto 0;padding:0 18px;color:var(--faint);fon
   <button class="icon-btn" id="theme" title="테마 바꾸기">🌙</button>
 </div></div>
 
+<div class="notice">서울특별시와 관계없는 <b>비공식</b> 서비스예요 · 서울시 공공데이터로 15분마다 갱신 · 예약은 서울시 공공서비스예약 사이트에서 직접 진행돼요</div>
 <main>
   <section id="hero"></section>
   <div class="search">
@@ -272,7 +279,11 @@ footer{max-width:1080px;margin:30px auto 0;padding:0 18px;color:var(--faint);fon
     <span>예정·대기 중인 내용 보기 <small>(접수 예정, 마감, 일시중지 등)</small></span></label>
   <div id="view"></div>
 </main>
-<footer><div id="disclose"></div>데이터: 서울 열린데이터광장 · 서울시 공공서비스예약 정보 · <span id="upd"></span> 기준<br>실제 예약은 각 항목의 서울시 예약 페이지에서 진행하세요.</footer>
+<footer><div id="disclose"></div>
+  <p>본 서비스는 서울특별시가 <b>공공누리 제1유형</b>으로 개방한 「서울시 공공서비스예약 정보」를 이용했으며, 해당 저작물은 서울 열린데이터광장(data.seoul.go.kr)에서 받을 수 있습니다. · <span id="upd"></span> 기준</p>
+  <p>서울특별시와 관계없는 비공식 서비스입니다. 실제 예약은 각 항목의 서울시 공공서비스예약 페이지에서 진행하세요.</p>
+  <p><a href="privacy.html">개인정보처리방침</a> · <button class="linkbtn" id="clearInt">이 브라우저의 관심 기록 지우기</button></p>
+</footer>
 
 <div class="sheet-bg" id="sheetBg" hidden>
   <div class="sheet" role="dialog" aria-label="지역 선택">
@@ -285,7 +296,8 @@ footer{max-width:1080px;margin:30px auto 0;padding:0 18px;color:var(--faint);fon
   <div class="sheet" role="dialog" aria-label="추천 상품">
     <div class="sheet-h"><b id="gearTitle">추천 상품</b><button class="icon-btn" id="gearClose" aria-label="닫기">✕</button></div>
     <div class="ggrid" id="gearGrid"></div>
-    <p class="disclose">이 사이트는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+    <p class="disclose strong">이 사이트는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+    <p class="disclose" id="priceNote">가격은 판매처 사정에 따라 바뀔 수 있어요.</p>
   </div>
 </div>
 <div class="toast" id="toast" hidden></div>
@@ -299,8 +311,11 @@ footer{max-width:1080px;margin:30px auto 0;padding:0 18px;color:var(--faint);fon
 <script>
 Promise.all([
   fetch("data.json?ts="+Date.now()).then(r=>r.json()),
-  fetch("products.json?ts="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({}))
-]).then(([D, P]) => {
+  fetch("products.json?ts="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})),
+  fetch("meta.json?ts="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({}))
+]).then(([D, P, M]) => {
+if (M && M.updatedAt) D.updatedAt = M.updatedAt;
+window.__PD = (P && (P.priceDate || (P.updatedAt||"").slice(0,10))) || "";
 window.__P = (P && P.items) || {};
 if (Object.values(window.__P).some(v=>v && v.length)) document.querySelector("#disclose").innerHTML = '<p class="disclose">이 사이트는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>';
 const $ = s => document.querySelector(s);
@@ -349,9 +364,9 @@ const dayKey = s => s.slice(0,10);
 const todayKey = () => { const k=kst(new Date()); return `${k.getFullYear()}-${String(k.getMonth()+1).padStart(2,"0")}-${String(k.getDate()).padStart(2,"0")}`; };
 const diffDays = k => Math.round((toD(k+" 00:00")-toD(todayKey()+" 00:00"))/864e5);
 const relLabel = k => { const n=diffDays(k); return n===0?"오늘":n===1?"내일":n===2?"모레":n>0?`D-${n}`:""; };
-const dayTitle = k => { const d=toD(k+" 00:00"); return `${d.getMonth()+1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일`; };
+const dayTitle = k => { const y=+k.slice(0,4), m=+k.slice(5,7), d=+k.slice(8,10); const w=new Date(Date.UTC(y,m-1,d)).getUTCDay(); return `${m}월 ${d}일 ${WD[w]}요일`; };
 const hm = s => s.slice(11,16);
-const md = s => { const d=toD(s.length>10?s:s+" 00:00"); return `${d.getMonth()+1}.${d.getDate()}`; };
+const md = s => s && s.length>=10 ? `${+s.slice(5,7)}.${+s.slice(8,10)}` : "-";
 const placeName = p => p.includes(">") ? p.split(">").pop().trim() : p;
 const phase = it => toD(it.rcptBegin) > new Date() ? "wait" : (it.status==="접수중" ? "open" : "closed");
 
@@ -443,7 +458,7 @@ function adLine(g){
   return `<div class="ad-line">
     <a class="al-main" href="${esc(p.url)}" target="_blank" rel="noopener sponsored" data-gear="${k}">
       ${p.image?`<img src="${esc(p.image)}" alt="" loading="lazy">`:`<span class="al-noimg">🛍</span>`}
-      <span class="al-txt"><span class="al-tag">${GMAPK[k].t.replace(/^\S+\s/,"")}</span><span class="al-name">${esc(p.name)}</span></span>
+      <span class="al-txt"><span class="al-tag">광고 · 쿠팡파트너스 · ${GMAPK[k].t.replace(/^\S+\s/,"")}</span><span class="al-name">${esc(p.name)}</span></span>
       ${p.price?`<b class="al-price">${Number(p.price).toLocaleString()}원</b>`:""}
     </a>
     ${list.length>1?`<button class="al-more" data-gearopen="${k}">+${list.length-1}</button>`:""}
@@ -456,17 +471,17 @@ function gearBtn(k){
 function openGear(k){
   if (!k || !gearList(k).length) return;
   bumpInt(k, 1);
-  $("#gearTitle").textContent = GMAPK[k].t;
+  $("#gearTitle").textContent = GMAPK[k].t + " · 광고";
   $("#gearGrid").innerHTML = gearList(k).slice(0,6).map((p,i)=>
     `<a class="gcard" href="${esc(p.url)}" target="_blank" rel="noopener sponsored" data-gear="${k}"><span class="grank">${i+1}위</span>${p.image?`<img src="${esc(p.image)}" alt="" loading="lazy">`:"<div class='noimg'>🛒</div>"}<span class="gn">${esc(p.name)}</span>${p.price?`<span class="gp">${Number(p.price).toLocaleString()}원</span>`:""}</a>`).join("");
-  $("#gearGrid").querySelectorAll("[data-gear]").forEach(a=>a.addEventListener("click",()=>bumpInt(k,3)));
+  if (window.__PD) $("#priceNote").textContent = `가격은 판매처 사정에 따라 바뀔 수 있어요 (${window.__PD} 기준).`;
   $("#gearBg").hidden = false;
 }
 let toastT;
 function bookToast(k){
   if (!k || !gearList(k).length) return;
   const el = $("#toast");
-  el.innerHTML = `<span>예약 잘 되길 바라요! 함께 쓰면 좋은 ${GMAPK[k].t.replace(/^\S+\s/,"")}도 둘러보세요</span><button data-gearopen="${k}">보기</button><button class="x" aria-label="닫기">✕</button>`;
+  el.innerHTML = `<span><small class="adtag">광고</small> 예약 잘 되길 바라요! 함께 쓰면 좋은 ${GMAPK[k].t.replace(/^\S+\s/,"")}도 둘러보세요</span><button data-gearopen="${k}">보기</button><button class="x" aria-label="닫기">✕</button>`;
   el.hidden = false; requestAnimationFrame(()=>el.classList.add("show"));
   el.querySelector(".x").onclick = () => { el.classList.remove("show"); setTimeout(()=>el.hidden=true,250); };
   clearTimeout(toastT); toastT = setTimeout(()=>{ el.classList.remove("show"); setTimeout(()=>el.hidden=true,250); }, 8000);
@@ -485,7 +500,7 @@ function interestStrip(){
   const ks = topInt().filter(k => !allowed || allowed.has(k));
   if (!ks.length) return "";
   const k = ks[0];
-  return `<button class="pick-strip" data-gearopen="${k}"><span>🎯 자주 본 활동</span><b>${GMAPK[k].t}</b><em>보기 ›</em></button>`;
+  return `<button class="pick-strip" data-gearopen="${k}"><small class="adtag">광고</small><span>🎯 자주 본 활동</span><b>${GMAPK[k].t}</b><em>보기 ›</em></button>`;
 }
 
 function card(g){
@@ -507,14 +522,14 @@ function card(g){
       <div class="time">📍 <span>${esc(single?placeName(g.items[0].place):g.place)} · 이용 ${md(g.useB)}~${md(g.useE)}</span></div>
     </div>
     ${opts}
-    ${adLine(g)}
     <div class="card-foot"><a class="pri" data-book="${esc(gearOf(g)||"")}" href="${esc(single?g.items[0].url:g.url)}" target="_blank" rel="noopener">예약 페이지 열기</a></div>
+    ${adLine(g)}
   </article>`;
 }
 
 // 히어로: 기본은 가장 가까운 캠핑장 오픈, 카드를 누르면 그 카드
 let timer;
-function heroTitle(g){ return g.items.length>1 ? `${g.place} <small style="opacity:.75;font-size:.7em">${g.items.length}개 항목</small>` : esc(g.items[0].name); }
+function heroTitle(g){ return g.items.length>1 ? `${esc(g.place)} <small style="opacity:.75;font-size:.7em">${g.items.length}개 항목</small>` : esc(g.items[0].name); }
 function renderHero(flash){
   const now = new Date();
   const fut = groups(D.items.filter(it=>toD(it.rcptBegin)>now));
@@ -542,7 +557,7 @@ function renderHero(flash){
   }
   const url = g.items.length===1 ? g.items[0].url : g.url;
   $("#hero").innerHTML = `<div class="hero ${flash?"flash":""}">
-    <div><div class="lbl">${lbl}</div><h2>${heroTitle(g)}</h2>${body}${picked && gearOf(g) && gearList(gearOf(g)).length ? `<button class="hero-gearbtn" data-gearopen="${gearOf(g)}">🛍 ${GMAPK[gearOf(g)].t} 보기</button>`:""}</div>
+    <div><div class="lbl">${lbl}</div><h2>${heroTitle(g)}</h2>${body}${picked && gearOf(g) && gearList(gearOf(g)).length ? `<button class="hero-gearbtn" data-gearopen="${gearOf(g)}">🛍 ${GMAPK[gearOf(g)].t} 보기 · 광고</button>`:""}</div>
     <div class="hero-side">
       <div class="stat"><span>7일 안에 열리는 곳</span><b>${weekN}</b></div>
       <div class="stat"><span>지금 신청할 수 있는 곳</span><b>${openN}</b></div>
@@ -604,7 +619,7 @@ function section(key, title, sub, gs){
   const top = list.slice(0, TOPN), rest = list.slice(TOPN);
   const lim = st.lim[key] || ROWPAGE;
   return `<div class="sec-h"><h3>${title}</h3><span class="n">${sub} · ${gs.length}곳</span></div>
-    <div class="subchips">${[["",gs.length],...subs].map(([s,n])=>`<button class="subchip ${cur===s?"on":""}" data-sub="${esc(key)}|${esc(s)}">${s||"전체"} <b>${n}</b></button>`).join("")}</div>
+    <div class="subchips">${[["",gs.length],...subs].map(([s,n])=>`<button class="subchip ${cur===s?"on":""}" data-sub="${esc(key)}|${esc(s)}">${esc(s||"전체")} <b>${n}</b></button>`).join("")}</div>
     <div class="grid">${top.map(card).join("")}</div>
     ${rest.length?`<div class="rows-h">나머지 ${rest.length}곳 <small>눌러서 펼치기</small></div><div class="rows">${rest.slice(0,lim).map(row).join("")}</div>
       ${rest.length>lim?`<button class="loadmore" data-lim="${key}">${rest.length-lim}곳 더 보기</button>`:""}`:""}`;
@@ -680,7 +695,6 @@ function render(){
     if (st.view!=="home"){ st.view="home"; document.querySelectorAll("#nav button,#tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.v==="home")); }
     renderHero(true); render(); scrollTo({top:0,behavior:"smooth"});
   });
-  document.querySelectorAll("[data-gear]").forEach(el=>el.addEventListener("click",()=>bumpInt(el.dataset.gear,3)));
   v.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{ const [k,s]=b.dataset.sub.split("|"); st.sub[k]=s; st.lim[k]=0; render(); });
   v.querySelectorAll("[data-row]").forEach(b=>b.onclick=()=>{ const k=b.dataset.row; st.exp[k]=!st.exp[k]; render(); });
   v.querySelectorAll("[data-lim]").forEach(b=>b.onclick=()=>{const k=b.dataset.lim; st.lim[k]=(st.lim[k]||(k==="open"||k==="rest"?ROWPAGE:PAGE))+ROWPAGE; render();});
@@ -692,9 +706,12 @@ document.querySelectorAll("#nav button,#tabbar button").forEach(b=>b.onclick=()=
 document.addEventListener("click", e => {
   const o = e.target.closest("[data-gearopen]");
   if (o){ e.preventDefault(); e.stopPropagation(); openGear(o.dataset.gearopen); return; }
+  const gl = e.target.closest("a[data-gear]");
+  if (gl) bumpInt(gl.dataset.gear, 3);
   const b = e.target.closest("a[data-book]");
   if (b && b.dataset.book) setTimeout(()=>bookToast(b.dataset.book), 300);
 }, true);
+$("#clearInt").onclick = () => { try { localStorage.removeItem(INT_KEY); localStorage.removeItem("theme"); } catch(e){} $("#clearInt").textContent = "관심 기록을 지웠어요 ✓"; render(); };
 $("#gearClose").onclick = () => { $("#gearBg").hidden = true; };
 $("#gearBg").onclick = e => { if (e.target.id==="gearBg") $("#gearBg").hidden = true; };
 document.addEventListener("keydown", e => { if (e.key==="Escape") $("#gearBg").hidden = true; });
@@ -716,7 +733,7 @@ document.addEventListener("keydown", e => { if (e.key==="Escape") $("#gearBg").h
 })();
 $("#chips").onclick = e => { const b=e.target.closest("[data-cat]"); if(b){st.cat=b.dataset.cat;st.lim={};st.sub={};render();} };
 $("#showWait").addEventListener("change",e=>{st.wait=e.target.checked; st.lim={}; render();});
-$("#q").addEventListener("input",()=>{st.lim={};render();});
+let qT; $("#q").addEventListener("input",()=>{ clearTimeout(qT); qT=setTimeout(()=>{st.lim={};render();},150); });
 
 function openSheet(){
   const cnt = {}; groups(D.items).forEach(g=>{ if(g.area) cnt[g.area]=(cnt[g.area]||0)+1; });
