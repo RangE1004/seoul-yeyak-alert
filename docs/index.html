@@ -390,7 +390,8 @@ const kdt = (s, short) => {
 };
 const md = s => s && s.length>=10 ? `${+s.slice(5,7)}.${+s.slice(8,10)}` : "-";
 const placeName = p => p.includes(">") ? p.split(">").pop().trim() : p;
-const phase = it => toD(it.rcptBegin) > new Date() ? "wait" : (it.status==="접수중" ? "open" : "closed");
+// 서울시 데이터 상태가 늦게 바뀌어도, 접수 마감 시각이 지났으면 마감으로 본다
+const phase = it => { const now=new Date(); if (toD(it.rcptBegin) > now) return "wait"; if (it.rcptEnd && toD(it.rcptEnd) < now) return "closed"; return it.status==="접수중" ? "open" : "closed"; };
 
 // 같은 장소·같은 접수 시작일 묶기
 function shortName(it, place){
