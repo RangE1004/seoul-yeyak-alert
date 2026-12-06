@@ -21,6 +21,7 @@ import json
 import os
 import sys
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -44,17 +45,28 @@ KEEP_FIELDS = [
 
 # ---------------------------------------------------------------- 수집
 
+def mask(text: str) -> str:
+    """로그·오류 메시지에서 비밀값을 지운다."""
+    text = str(text)
+    for name in ("SEOUL_API_KEY", "COUPANG_ACCESS_KEY", "COUPANG_SECRET_KEY", "DISCORD_WEBHOOK_URL"):
+        v = os.environ.get(name, "").strip()
+        if len(v) >= 6:
+            text = text.replace(v, "***")
+    return text
+
+
 def fetch_page(key: str, start: int, end: int) -> dict:
+    # 서울 열린데이터광장 API는 https를 지원하지 않는다(키는 Secrets에만 두고 로그에 남기지 않음)
     url = f"http://openapi.seoul.go.kr:8088/{key}/json/{SERVICE}/{start}/{end}/"
-    req = urllib.request.Request(url, headers={"User-Agent": "seoul-yeyak-alert/0.1"})
+    req = urllib.request.Request(url, headers={"User-Agent": "seoul-yeyak-alert/0.2"})
     for attempt in range(3):
         try:
             with urllib.request.urlopen(req, timeout=30) as res:
                 return json.loads(res.read().decode("utf-8"))
         except Exception as exc:  # 네트워크 일시 오류는 재시도
             if attempt == 2:
-                raise
-            print(f"재시도 {attempt + 1}: {exc}", file=sys.stderr)
+                raise RuntimeError(f"API 요청 실패: {mask(exc)}") from None
+            print(f"재시도 {attempt + 1}: {mask(exc)}", file=sys.stderr)
             time.sleep(3)
     return {}
 
@@ -72,9 +84,12 @@ def fetch_all() -> list[dict]:
     while True:
         payload = fetch_page(key, start, start + page_size - 1)
         body = payload.get(SERVICE)
-        if not body:
-            code = payload.get("RESULT", {}).get("CODE")
-            raise RuntimeError(f"API 오류: {code} {payload.get('RESULT')}")
+        result = (body or payload).get("RESULT", {}) or {}
+        code = result.get("CODE", "")
+        if code == "INFO-200":  # 해당 데이터 없음
+            break
+        if not body or code != "INFO-000":
+            raise RuntimeError(f"API 오류: {code} {mask(result.get('MESSAGE', ''))}")
         rows.extend(body.get("row", []))
         total = int(body.get("list_total_count", 0))
         if key == "sample" or start + page_size > total:
@@ -145,7 +160,7 @@ def event_key(ev: dict) -> str:
     if ev["type"] == "SOON":
         return f"SOON:{item['SVCID']}:{item.get('RCPTBGNDT')}:{ev['hours']}"
     if ev["type"] == "REOPEN":
-        return f"REOPEN:{item['SVCID']}:{datetime.now(KST):%Y%m%d%H}"
+        return f"REOPEN:{item['SVCID']}:{item.get('RCPTENDDT', '')}"
     return f"NEW:{item['SVCID']}"
 
 
@@ -171,13 +186,12 @@ def build_embed(ev: dict) -> dict:
     ]
     embed = {
         "title": f"{title}\n{item['SVCNM']}"[:256],
-        "url": item["SVCURL"],
         "color": COLORS[ev["type"]],
         "fields": fields,
         "footer": {"text": "출처: 서울 열린데이터광장 · 실제 예약은 링크에서 직접 해 주세요"},
     }
-    if item.get("IMGURL"):
-        embed["thumbnail"] = {"url": item["IMGURL"]}
+    if item.get("SVCURL", "").startswith("http"):
+        embed["url"] = item["SVCURL"]
     return embed
 
 
@@ -190,7 +204,15 @@ def send_discord(webhook: str, embeds: list[dict], mention: str = "") -> None:
             webhook, data=json.dumps(body).encode("utf-8"),
             headers={"Content-Type": "application/json", "User-Agent": "seoul-yeyak-alert/0.1"},
         )
-        urllib.request.urlopen(req, timeout=15).read()
+        try:
+            urllib.request.urlopen(req, timeout=15).read()
+        except urllib.error.HTTPError as exc:
+            if exc.code == 429:
+                wait = float(json.loads(exc.read() or b"{}").get("retry_after", 2))
+                time.sleep(min(wait, 30))
+                urllib.request.urlopen(req, timeout=15).read()
+            else:
+                raise RuntimeError(f"디스코드 전송 실패: {exc.code}") from None
         time.sleep(1)  # 웹훅 속도 제한 여유
 
 
@@ -204,7 +226,7 @@ def load_json(path: Path, default):
 
 def save_json(path: Path, data) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
 def build_site_data(curr: dict[str, dict], now: datetime) -> dict:
@@ -272,8 +294,11 @@ def update_products(now: datetime) -> None:
     if not (access and secret):
         return
     old = load_json(PRODUCTS_PATH, {})
-    if old.get("updatedAt", "")[:10] == now.strftime("%Y-%m-%d"):
+    today = now.strftime("%Y-%m-%d")
+    attempt_path = ROOT / "data" / "coupang_attempt.json"
+    if old.get("updatedAt", "")[:10] == today or load_json(attempt_path, {}).get("date") == today:
         return
+    save_json(attempt_path, {"date": today})  # 실패해도 오늘은 다시 부르지 않음
     from urllib.parse import quote
     items, ok = {}, 0
     import re as _re
@@ -301,13 +326,13 @@ def update_products(now: datetime) -> None:
             items[key] = picked[:6]
             ok += 1
         except Exception as exc:
-            print(f"쿠팡 {kw} 실패: {exc}", file=sys.stderr)
+            print(f"쿠팡 {kw} 실패: {mask(exc)}", file=sys.stderr)
             items[key] = (old.get("items") or {}).get(key, [])
         time.sleep(2)
     if not ok:  # 전부 실패하면 저장하지 않고 다음 실행 때 다시 시도
         print("쿠팡 상품 갱신 실패 — 다음에 재시도", file=sys.stderr)
         return
-    save_json(PRODUCTS_PATH, {"updatedAt": now.strftime("%Y-%m-%d %H:%M"), "items": items})
+    save_json(PRODUCTS_PATH, {"updatedAt": now.strftime("%Y-%m-%d %H:%M"), "priceDate": today, "items": items})
     print("쿠팡 상품 갱신 완료")
 
 
@@ -322,6 +347,12 @@ def main() -> int:
 
     rows = fetch_all()
     curr = {r["SVCID"]: normalize(r) for r in rows if r.get("SVCID")}
+    if prev and len(prev) >= 50 and len(curr) < 0.8 * len(prev):
+        # 일부만 받아졌을 가능성: 저장·알림 없이 중단해서 대량 오알림을 막는다
+        print(f"수집량 급감({len(prev)} → {len(curr)}건). 이번 실행은 건너뜀", file=sys.stderr)
+        return 1
+    if len(prev) < 50 <= len(curr):  # 샘플 키 → 실제 키로 바뀐 경우
+        first_run = True
     print(f"[{now:%Y-%m-%d %H:%M}] 서비스 {len(curr)}건 수집 (첫 실행: {first_run})")
 
     events = detect_events(prev, curr, now, subs_cfg.get("remind_hours", [24, 1]), first_run)
@@ -343,7 +374,10 @@ def main() -> int:
         print(f"  - {ev['type']:6} {item['SVCNM']} [{item['SVCSTATNM']}] {item['RCPTBGNDT'][:16]}")
 
     if outbox and webhook:
-        send_discord(webhook, [build_embed(ev) for ev in outbox], subs_cfg.get("mention", ""))
+        try:
+            send_discord(webhook, [build_embed(ev) for ev in outbox], subs_cfg.get("mention", ""))
+        except Exception as exc:
+            print(f"알림 전송 실패: {mask(exc)}", file=sys.stderr)
         print(f"디스코드로 {len(outbox)}건 보냄")
     elif outbox:
         print("DISCORD_WEBHOOK_URL 이 없어서 보내지 않음")
@@ -355,10 +389,11 @@ def main() -> int:
     save_json(STATE_PATH, curr)
     save_json(SENT_PATH, sent)
     save_json(SITE_DATA_PATH, build_site_data(curr, now))
+    save_json(ROOT / "docs" / "meta.json", {"updatedAt": now.strftime("%Y-%m-%d %H:%M"), "count": len(curr)})
     try:
         update_products(now)
     except Exception as exc:  # 상품 갱신 실패가 수집을 막지 않도록
-        print(f"상품 갱신 건너뜀: {exc}", file=sys.stderr)
+        print(f"상품 갱신 건너뜀: {mask(exc)}", file=sys.stderr)
     return 0
 
 
