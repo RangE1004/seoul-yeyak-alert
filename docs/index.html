@@ -107,6 +107,7 @@ main{max-width:1080px;margin:0 auto;padding:18px}
 .b-open{color:var(--open);background:color-mix(in srgb,var(--open) 13%,transparent)}
 .b-closed{color:var(--closed);background:color-mix(in srgb,var(--closed) 16%,transparent)}
 .opts{border-top:1px solid var(--line);padding:10px 16px 12px;display:flex;flex-wrap:wrap;gap:6px}
+.optcnt{display:inline-block;vertical-align:2px;margin-left:4px;font-size:12px;font-weight:800;color:var(--c,var(--etc));background:color-mix(in srgb,var(--c,var(--etc)) 12%,transparent);padding:2px 8px;border-radius:999px}
 .opt{font-size:13px;padding:5px 10px;border-radius:9px;background:var(--surface2);text-decoration:none;color:var(--ink);border:1px solid transparent}
 .opt:hover{border-color:var(--c,var(--line))}
 .more{font-size:13px;padding:5px 10px;border-radius:9px;border:1px dashed var(--line);background:none;cursor:pointer;color:var(--sub)}
@@ -267,7 +268,7 @@ function card(g){
   const c = CAT[g.cat];
   const title = g.items.length===1 ? g.items[0].name : `${g.place}`;
   const single = g.items.length===1;
-  const LIM = 6, opened = st.open[g.key];
+  const LIM = 30, opened = st.open[g.key];
   const shown = opened ? g.items : g.items.slice(0,LIM);
   const opts = single ? "" : `<div class="opts">${shown.map(it=>`<a class="opt" href="${esc(it.url)}" target="_blank" rel="noopener">${esc(shortName(it,g.place))}</a>`).join("")}
      ${g.items.length>LIM && !opened ? `<button class="more" data-more="${esc(g.key)}">+${g.items.length-LIM}개 더보기</button>`:""}</div>`;
@@ -276,7 +277,7 @@ function card(g){
   return `<article class="card" style="--c:${c.c}">
     <div class="card-top">
       <div class="meta-row">${c.e} ${c.n}<span class="area">· ${esc(g.area)}</span>${badge(g)}</div>
-      <h4>${esc(title)}${single?"":` <span style="color:var(--faint);font-weight:600;font-size:14px">${g.items.length}개 옵션</span>`}</h4>
+      <h4>${esc(title)}${single?"":` <span class="optcnt">${g.items.length}개 항목</span>`}</h4>
       <div class="time">🕘 <span>${timeTxt}</span></div>
       <div class="time">📍 <span>${esc(single?placeName(g.items[0].place):g.place)} · 이용 ${md(g.useB)}~${md(g.useE)}</span></div>
     </div>
@@ -330,7 +331,8 @@ function renderChips(){
 function section(key, title, sub, gs){
   if (!gs.length) return "";
   const lim = st.lim[key] || PAGE;
-  return `<div class="sec-h"><h3>${title}</h3><span class="n">${sub} · ${gs.length}곳</span></div>
+  const ni = gs.reduce((s,g)=>s+g.items.length,0);
+  return `<div class="sec-h"><h3>${title}</h3><span class="n">${sub} · ${gs.length}곳 · ${ni}개</span></div>
     <div class="grid">${gs.slice(0,lim).map(card).join("")}</div>
     ${gs.length>lim?`<button class="loadmore" data-lim="${key}">${gs.length-lim}곳 더 보기</button>`:""}`;
 }
@@ -338,7 +340,7 @@ function byDaySections(gs){
   const byDay = {}; gs.forEach(g=>(byDay[dayKey(g.begin)] ||= []).push(g));
   return Object.keys(byDay).sort().map(k=>{
     const r = relLabel(k);
-    return `<div class="sec-h"><h3>${dayTitle(k)}</h3>${r?`<span class="rel">${r}</span>`:""}<span class="n">${byDay[k].length}곳 오픈</span></div>
+    return `<div class="sec-h"><h3>${dayTitle(k)}</h3>${r?`<span class="rel">${r}</span>`:""}<span class="n">${byDay[k].length}곳 · ${byDay[k].reduce((s,g)=>s+g.items.length,0)}개 오픈</span></div>
       <div class="grid">${byDay[k].map(card).join("")}</div>`;
   }).join("");
 }
@@ -349,7 +351,7 @@ function listView(list, openTitle){
   if (st.wait){
     const soon = groups(list.filter(it=>toD(it.rcptBegin)>now));
     const rest = groups(list.filter(it=>phase(it)==="closed"));
-    if (soon.length) html += `<div class="sec-h" style="margin-top:34px"><h3>⏰ 접수 예정</h3><span class="n">${soon.length}곳</span></div>` + byDaySections(soon);
+    if (soon.length) html += `<div class="sec-h" style="margin-top:34px"><h3>⏰ 접수 예정</h3><span class="n">${soon.length}곳 · ${soon.reduce((s,g)=>s+g.items.length,0)}개</span></div>` + byDaySections(soon);
     html += section("rest", "⏸ 대기 중", "마감·일시중지·안내중", rest);
   }
   return html;
