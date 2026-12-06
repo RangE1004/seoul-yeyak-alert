@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://range1004.github.io/seoul-yeyak-alert/sitemap.xml
