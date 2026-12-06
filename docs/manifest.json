@@ -1,0 +1,1 @@
+{"name": "예약알림 서울", "short_name": "예약알림", "start_url": "./", "display": "standalone", "background_color": "#f4f5f7", "theme_color": "#0f3d8c", "lang": "ko", "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}]}
