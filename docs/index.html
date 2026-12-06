@@ -173,6 +173,9 @@ main{max-width:1080px;margin:0 auto;padding:18px}
 .gear img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:8px;background:#fff}
 .gear .gn{font-size:12px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .gear .gp{font-size:13px;font-weight:800}
+.pick-strip{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:6px 0 4px;box-shadow:var(--shadow)}
+.hero-gear{margin-top:14px}.hero-gear .gear-h{color:rgba(255,255,255,.85)}
+.hero-gear .gear-row a{background:rgba(255,255,255,.95);color:#111318}
 .disclose{font-size:12px;color:var(--faint);text-align:center;margin-top:6px}
 .empty{text-align:center;color:var(--faint);padding:50px 0}
 footer{max-width:1080px;margin:30px auto 0;padding:0 18px;color:var(--faint);font-size:12px;text-align:center}
@@ -333,24 +336,60 @@ function badge(g){
 
 // 카테고리별 쿠팡 파트너스 상품 (docs/products.json)
 let PRODUCTS = window.__P || {};
-const GEAR_KEY = g => {
-  const n = g.items.map(i=>i.name).join(" ");
-  if (g.cat==="camp") return "camp";
-  if (/요가|필라테스/.test(n)) return "yoga";
-  if (/수영/.test(n)) return "swim";
-  if (/테니스/.test(n)) return "tennis";
-  if (/풋살|축구/.test(n)) return "soccer";
-  if (/파크골프|골프/.test(n)) return "golf";
-  if (/탁구/.test(n)) return "pingpong";
-  if (/배드민턴/.test(n)) return "badminton";
-  return null;
+// 활동 → 준비물 매칭 (구체적인 것 먼저). must: 상품명에 꼭 있어야 하는 단어
+const GEAR = [
+  {k:"petcamp",  re:/반려동물\s*캠핑|애견/,          t:"🐶 반려견 캠핑 준비물", must:/애견|강아지|반려|펫/},
+  {k:"bbq",      re:/바비큐|바베큐|캠프파이어/,        t:"🔥 바비큐 준비물",     must:/바베큐|그릴|숯|집게|석쇠|화로/},
+  {k:"camp",     re:/캠핑|글램핑|야영/,               t:"⛺ 캠핑 준비물",       must:/캠핑|텐트|타프|랜턴|침낭|에어매트|자충매트|코펠|아이스박스|그늘막|버너/, no:/요가|필라테스|등반|클라이밍|수영/},
+  {k:"yoga",     re:/요가|필라테스|스트레칭/,          t:"🧘 요가 준비물",       must:/요가|필라테스|폼롤러|스트레칭/, no:/캠핑|등반|클라이밍|장갑/},
+  {k:"swim",     re:/수영/,                           t:"🏊 수영 준비물",       must:/수영|수경|수모|물안경|오리발/},
+  {k:"tennis",   re:/테니스/,                         t:"🎾 테니스 준비물",     must:/테니스/},
+  {k:"soccer",   re:/풋살|축구/,                      t:"⚽ 풋살·축구 준비물",  must:/풋살|축구/},
+  {k:"golf",     re:/파크골프|골프/,                   t:"⛳ 파크골프 준비물",   must:/파크골프|골프/},
+  {k:"pingpong", re:/탁구/,                           t:"🏓 탁구 준비물",       must:/탁구/},
+  {k:"badminton",re:/배드민턴/,                       t:"🏸 배드민턴 준비물",   must:/배드민턴|셔틀콕/},
+  {k:"basket",   re:/농구/,                           t:"🏀 농구 준비물",       must:/농구/},
+  {k:"dance",    re:/댄스|에어로빅|줌바/,              t:"💃 댄스 준비물",       must:/댄스|운동화|에어로빅/},
+  {k:"art",      re:/수채화|미술|드로잉|그림|민화/,     t:"🎨 그림 준비물",       must:/수채|물감|붓|스케치북|색연필|드로잉/},
+  {k:"craft",    re:/공예|만들기|자개|원데이|DIY/,      t:"✂️ 만들기 준비물",     must:/공예|DIY|만들기|키트|자개|가죽|비즈/},
+  {k:"birding",  re:/탐조|새를|조류/,                  t:"🔭 탐조 준비물",       must:/쌍안경|망원경/},
+  {k:"star",     re:/천문대|천체|별자리|달 /,           t:"🌙 별 보기 준비물",    must:/천체|망원경/},
+];
+const GMAPK = Object.fromEntries(GEAR.map(x=>[x.k,x]));
+// 장소 이름(카드 제목) 기준으로 먼저 고르고, 없으면 항목 이름 중 가장 많이 걸리는 활동
+const gearOf = g => {
+  const head = g.items.length===1 ? g.items[0].name : g.place;
+  const r1 = GEAR.find(x=>x.re.test(head)); if (r1) return r1.k;
+  const cnt = {}; g.items.forEach(i=>{ const r = GEAR.find(x=>x.re.test(i.name)); if (r) cnt[r.k]=(cnt[r.k]||0)+1; });
+  const best = Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0]; return best ? best[0] : null;
 };
-const GEAR_TITLE = {camp:"⛺ 캠핑 준비물",yoga:"🧘 요가 준비물",swim:"🏊 수영 준비물",tennis:"🎾 테니스 준비물",soccer:"⚽ 풋살·축구 준비물",golf:"⛳ 파크골프 준비물",pingpong:"🏓 탁구 준비물",badminton:"🏸 배드민턴 준비물"};
+const gearList = k => { const r = GMAPK[k], list = PRODUCTS[k] || []; return r ? list.filter(p=>r.must.test(p.name||"") && !(r.no && r.no.test(p.name||""))) : []; };
+
+// 관심 기록: 누른 카드·상품의 활동을 이 브라우저에만 저장
+const INT_KEY = "yeyak_interest";
+const loadInt = () => { try { return JSON.parse(localStorage.getItem(INT_KEY)||"{}"); } catch(e){ return {}; } };
+const bumpInt = (k, w) => { if(!k) return; const m = loadInt(); m[k] = (m[k]||0) + (w||1); try { localStorage.setItem(INT_KEY, JSON.stringify(m)); } catch(e){} };
+const topInt = () => Object.entries(loadInt()).filter(([k])=>gearList(k).length).sort((a,b)=>b[1]-a[1]).map(([k])=>k);
+
+function gearRow(k){
+  return `<div class="gear-row">${gearList(k).slice(0,6).map(p=>
+    `<a href="${esc(p.url)}" target="_blank" rel="noopener sponsored" data-gear="${k}">${p.image?`<img src="${esc(p.image)}" alt="" loading="lazy">`:""}<span class="gn">${esc(p.name)}</span>${p.price?`<span class="gp">${Number(p.price).toLocaleString()}원</span>`:""}</a>`).join("")}</div>`;
+}
 function gearBox(g){
-  const k = GEAR_KEY(g), list = k && PRODUCTS[k];
-  if (!list || !list.length) return "";
-  return `<div class="gear"><div class="gear-h">${GEAR_TITLE[k]}</div><div class="gear-row">${list.slice(0,6).map(p=>
-    `<a href="${esc(p.url)}" target="_blank" rel="noopener sponsored">${p.image?`<img src="${esc(p.image)}" alt="" loading="lazy">`:""}<span class="gn">${esc(p.name)}</span>${p.price?`<span class="gp">${Number(p.price).toLocaleString()}원</span>`:""}</a>`).join("")}</div></div>`;
+  const k = gearOf(g);
+  if (!k || !gearList(k).length) return "";
+  return `<div class="gear"><div class="gear-h">${GMAPK[k].t}</div>${gearRow(k)}</div>`;
+}
+// 관심 기반 추천 줄: 지금 고른 카테고리와 맞는 관심사만
+function interestStrip(){
+  const allowed = st.cat==="all" ? null : new Set(GEAR.map(x=>x.k).filter(k => {
+    const map = {camp:["camp","petcamp","bbq"], sport:["swim","tennis","soccer","golf","pingpong","badminton","basket"], class:["yoga","dance","art","craft","swim","pingpong"], edu:["birding","star","craft","art"], culture:["art","craft"]};
+    return (map[st.cat]||[]).includes(k);
+  }));
+  const ks = topInt().filter(k => !allowed || allowed.has(k));
+  if (!ks.length) return "";
+  const k = ks[0];
+  return `<div class="pick-strip"><div class="gear-h">🎯 관심 있게 본 활동 맞춤 · ${GMAPK[k].t}</div>${gearRow(k)}</div>`;
 }
 
 function card(g){
@@ -407,7 +446,7 @@ function renderHero(flash){
   }
   const url = g.items.length===1 ? g.items[0].url : g.url;
   $("#hero").innerHTML = `<div class="hero ${flash?"flash":""}">
-    <div><div class="lbl">${lbl}</div><h2>${heroTitle(g)}</h2>${body}</div>
+    <div><div class="lbl">${lbl}</div><h2>${heroTitle(g)}</h2>${body}${picked && gearOf(g) && gearList(gearOf(g)).length ? `<div class="hero-gear"><div class="gear-h">${GMAPK[gearOf(g)].t}</div>${gearRow(gearOf(g))}</div>`:""}</div>
     <div class="hero-side">
       <div class="stat"><span>7일 안에 열리는 곳</span><b>${weekN}</b></div>
       <div class="stat"><span>지금 신청할 수 있는 곳</span><b>${openN}</b></div>
@@ -468,7 +507,7 @@ function listView(list, openTitle){
   return html;
 }
 function renderHome(){
-  return listView(filtered(), "✅ 지금 신청할 수 있어요");
+  return interestStrip() + listView(filtered(), "✅ 지금 신청할 수 있어요");
 }
 
 function renderClass(){
@@ -514,9 +553,11 @@ function render(){
   v.querySelectorAll(".card[data-gkey]").forEach(el=>el.onclick=ev=>{
     if (ev.target.closest("a,button")) return;
     st.heroKey = el.dataset.gkey;
+    if (GMAP[st.heroKey]) bumpInt(gearOf(GMAP[st.heroKey]), 1);
     if (st.view!=="home"){ st.view="home"; document.querySelectorAll("#nav button,#tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.v==="home")); }
     renderHero(true); render(); scrollTo({top:0,behavior:"smooth"});
   });
+  document.querySelectorAll("[data-gear]").forEach(el=>el.addEventListener("click",()=>bumpInt(el.dataset.gear,3)));
   v.querySelectorAll("[data-lim]").forEach(b=>b.onclick=()=>{const k=b.dataset.lim; st.lim[k]=(st.lim[k]||PAGE)+PAGE; render();});
 }
 
