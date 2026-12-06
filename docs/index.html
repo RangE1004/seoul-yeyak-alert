@@ -201,6 +201,23 @@ main{max-width:1080px;margin:0 auto;padding:18px}
 .hero-gear{margin-top:14px}.hero-gear .gear-h{color:rgba(255,255,255,.85)}
 .hero-gear .gear-row a{background:rgba(255,255,255,.95);color:#111318}
 .card-foot{align-items:stretch}
+.ibtn{flex:0 0 46px;border:1px solid var(--line);background:var(--surface);border-radius:11px;font-size:18px;cursor:pointer;color:var(--sub)}
+.ibtn:hover{border-color:var(--brand2)} .ibtn.on{color:#f59e0b;border-color:#f59e0b;background:color-mix(in srgb,#f59e0b 10%,var(--surface))}
+.b-reopen{color:#fff;background:#7c3aed;margin-left:auto}
+.b-reopen + .badge{margin-left:6px}
+.sec-note{margin:-4px 2px 10px;font-size:14px;color:var(--sub)}
+.time.pattern{color:var(--brand2);font-weight:700}
+.favc{display:inline-block;min-width:18px;font-style:normal;font-size:11px;font-weight:800;background:#f59e0b;color:#fff;border-radius:999px;padding:0 5px;margin-left:3px}
+.favc:empty{display:none}
+.tabbar .favc{position:absolute;margin:-4px 0 0 18px}
+.tabbar button{position:relative}
+.fav-empty{text-align:center;background:var(--surface);border:1px dashed var(--line);border-radius:18px;padding:40px 20px;color:var(--sub)}
+.fav-empty b{display:block;font-size:18px;color:var(--ink);margin:6px 0}
+.cal-what{background:var(--surface2);border-radius:12px;padding:12px 14px;margin:0 0 12px;line-height:1.6}
+.cal-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:14px 16px;margin-bottom:8px;font:inherit;font-size:16px;font-weight:800;color:var(--ink);text-decoration:none;cursor:pointer}
+.cal-opt small{font-size:13px;font-weight:500;color:var(--sub)}
+.cal-opt:hover{border-color:var(--brand2)}
+.cal-opt.sub{background:color-mix(in srgb,var(--brand2) 7%,var(--surface))}
 .ad-line{display:flex;align-items:center;gap:6px;margin:-4px 20px 16px;padding:6px;border-radius:12px;background:var(--surface);border:1px dashed var(--line)}
 .al-main{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
 .al-main img,.al-noimg{width:40px;height:40px;flex:0 0 40px;border-radius:8px;object-fit:cover;background:#fff;display:grid;place-items:center}
@@ -254,6 +271,8 @@ footer{max-width:1080px;margin:30px auto 0;padding:0 18px;color:var(--sub);font-
   .tabbar button span{font-size:20px;line-height:1}
   .tabbar button.on{color:var(--brand2)}
   .cal .c .k{display:none}
+  .sec-h{flex-wrap:wrap} .sec-h .n{flex-basis:100%;margin-left:0}
+  .meta-row{flex-wrap:wrap;row-gap:6px}
   .cal .nm{display:none} .cal .dots{display:flex} .cal .c{min-height:0;aspect-ratio:1/1}
   .sheet-bg{align-items:flex-end;padding:0}
   .sheet{border-radius:22px 22px 0 0;max-height:80vh;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
@@ -270,6 +289,7 @@ footer{max-width:1080px;margin:30px auto 0;padding:0 18px;color:var(--sub);font-
     <button data-v="home" class="on">예약 목록</button>
     <button data-v="cal">오픈 달력</button>
     <button data-v="class">🎨 문화센터</button>
+    <button data-v="fav">⭐ 내 목록 <span class="favc" data-favcount></span></button>
   </nav>
   <div class="spacer"></div>
   <button class="icon-btn" id="theme" title="테마 바꾸기">🌙</button>
@@ -314,20 +334,30 @@ footer{max-width:1080px;margin:30px auto 0;padding:0 18px;color:var(--sub);font-
     <p class="disclose" id="priceNote">가격은 판매처 사정에 따라 바뀔 수 있어요.</p>
   </div>
 </div>
+<div class="sheet-bg" id="calBg" hidden>
+  <div class="sheet" role="dialog" aria-label="캘린더 알림">
+    <div class="sheet-h"><b id="calTitle">📅 알림 받기</b><button class="icon-btn" id="calClose" aria-label="닫기">✕</button></div>
+    <div id="calBody"></div>
+  </div>
+</div>
 <div class="toast" id="toast" hidden></div>
 
 <nav class="tabbar" id="tabbar">
   <button data-v="home" class="on"><span>📋</span>목록</button>
   <button data-v="cal"><span>📅</span>달력</button>
   <button data-v="class"><span>🎨</span>문화센터</button>
+  <button data-v="fav"><span>⭐</span>내 목록<i class="favc" data-favcount></i></button>
 </nav>
 
 <script>
 Promise.all([
   fetch("data.json?ts="+Date.now()).then(r=>r.json()),
   fetch("products.json?ts="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})),
-  fetch("meta.json?ts="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({}))
-]).then(([D, P, M]) => {
+  fetch("meta.json?ts="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})),
+  fetch("events.json?ts="+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[]),
+  fetch("patterns.json?ts="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({}))
+]).then(([D, P, M, EV, PT]) => {
+window.__EV = Array.isArray(EV) ? EV : []; window.__PT = PT || {};
 if (M && M.updatedAt) D.updatedAt = M.updatedAt;
 window.__PD = (P && (P.priceDate || (P.updatedAt||"").slice(0,10))) || "";
 window.__P = (P && P.items) || {};
@@ -385,7 +415,7 @@ const kdt = (s, short) => {
   if (!s || s.length < 16) return "-";
   const y=+s.slice(0,4), m=+s.slice(5,7), d=+s.slice(8,10), H=+s.slice(11,13), M=+s.slice(14,16);
   const w = WD[new Date(Date.UTC(y,m-1,d)).getUTCDay()];
-  const t = (H===0&&M===0) ? "자정" : `${H<12?"오전":"오후"} ${H%12||12}시${M?` ${M}분`:""}`;
+  const t = H===0 ? `오전 0시${M?` ${M}분`:""}` : `${H<12?"오전":"오후"} ${H%12||12}시${M?` ${M}분`:""}`;
   return short ? `${m}/${d}(${w}) ${t}` : `${m}월 ${d}일(${w}) ${t}`;
 };
 const md = s => s && s.length>=10 ? `${+s.slice(5,7)}.${+s.slice(8,10)}` : "-";
@@ -429,6 +459,74 @@ function badge(g){
   }
   return `<span class="badge b-closed">${esc(g.status)}</span>`;
 }
+
+// ☆ 관심 등록 (이 브라우저에만 저장)
+const FAV_KEY = "yeyak_fav";
+let FAV = new Set((()=>{ try { return JSON.parse(localStorage.getItem(FAV_KEY)||"[]"); } catch(e){ return []; } })());
+const saveFav = () => { try { localStorage.setItem(FAV_KEY, JSON.stringify([...FAV])); } catch(e){} };
+const isFav = g => g.items.some(i=>FAV.has(i.id));
+const toggleFav = g => { const on = isFav(g); g.items.forEach(i=> on ? FAV.delete(i.id) : FAV.add(i.id)); saveFav(); return !on; };
+
+// 🔓 최근 48시간 안에 다시 열린 곳
+const REOPEN = new Set((window.__EV||[]).filter(e=>e.type==="REOPEN").map(e=>e.id));
+const isReopen = g => g.ph==="open" && g.items.some(i=>REOPEN.has(i.id));
+
+// 📈 오픈 패턴 (장소|소분류)
+const patternOf = g => { const k = `${g.place}|${g.items[0].cat||""}`; return (window.__PT||{})[k]; };
+
+// 📅 캘린더: .ics 파일 / 구글 캘린더 링크
+const icsDT = s => s.slice(0,10).replace(/-/g,"") + "T" + s.slice(11,13) + s.slice(14,16) + "00";
+const addMin = (s, m) => { const d = new Date(toD(s).getTime() + m*60000); const k = new Date(d.toLocaleString("en-US",{timeZone:"Asia/Seoul"}));
+  const p=n=>String(n).padStart(2,"0"); return `${k.getFullYear()}-${p(k.getMonth()+1)}-${p(k.getDate())} ${p(k.getHours())}:${p(k.getMinutes())}`; };
+function calInfo(g){
+  const title = g.items.length>1 ? g.place : g.items[0].name;
+  const url = g.items.length===1 ? g.items[0].url : g.url;
+  if (g.ph==="wait") return { when:g.begin, title:`[예약 오픈] ${title}`, alarms:["-P1D","-PT10M"], label:"오픈", url };
+  return { when:addMin(g.end,-60), title:`[접수 마감 1시간 전] ${title}`, alarms:["-PT10M"], label:"마감", url };
+}
+function downloadICS(g){
+  const c = calInfo(g), esc2 = s => s.replace(/[\\;,]/g, m=>"\\"+m);
+  const lines = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//yeyak-alert//KO",
+    "BEGIN:VTIMEZONE","TZID:Asia/Seoul","BEGIN:STANDARD","DTSTART:19700101T000000","TZOFFSETFROM:+0900","TZOFFSETTO:+0900","TZNAME:KST","END:STANDARD","END:VTIMEZONE",
+    "BEGIN:VEVENT",`UID:${g.items[0].id}-${icsDT(c.when)}@yeyak-alert`,`DTSTAMP:${new Date().toISOString().replace(/[-:]/g,"").slice(0,15)}Z`,
+    `DTSTART;TZID=Asia/Seoul:${icsDT(c.when)}`,`DTEND;TZID=Asia/Seoul:${icsDT(addMin(c.when,30))}`,
+    `SUMMARY:${esc2(c.title)}`,`DESCRIPTION:${esc2("서울시 공공서비스예약 · "+c.url)}`,`URL:${c.url}`,
+    ...c.alarms.flatMap(a=>["BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${esc2(c.title)}`,`TRIGGER:${a}`,"END:VALARM"]),
+    "END:VEVENT","END:VCALENDAR"];
+  const blob = new Blob([lines.join("\r\n")], {type:"text/calendar;charset=utf-8"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `예약알림-${icsDT(c.when).slice(0,8)}.ics`;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function googleCal(g){
+  const c = calInfo(g);
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(c.title)}&dates=${icsDT(c.when)}/${icsDT(addMin(c.when,30))}&ctz=Asia/Seoul&details=${encodeURIComponent("서울시 공공서비스예약\n"+c.url)}`;
+}
+const FEED_OF = g => g.cat==="camp" ? ["camp","캠핑장"] : g.cat==="class" ? ["class","문화센터·강좌"] : g.cat==="sport" ? ["sport","체육시설"] : ["all","전체"];
+function openCal(g){
+  const c = calInfo(g), [fk, fn] = FEED_OF(g);
+  const base = location.href.split(/[?#]/)[0].replace(/index\.html$/,"").replace(/\/?$/,"/");
+  const feed = base.replace(/^https?:/,"webcal:") + `cal/${fk}.ics`;
+  $("#calTitle").textContent = c.label==="오픈" ? "📅 예약 오픈 알림 받기" : "📅 마감 전 알림 받기";
+  $("#calBody").innerHTML = `
+    <p class="cal-what"><b>${esc(c.title.replace(/^\[[^\]]+\]\s*/,""))}</b><br>${kdt(c.when)} · ${c.label==="오픈"?"하루 전과 10분 전에":"10분 전에"} 휴대폰이 알려줘요</p>
+    <button class="cal-opt" data-ics="1">📱 휴대폰 캘린더에 추가 <small>아이폰·갤럭시 기본 캘린더</small></button>
+    <a class="cal-opt" href="${esc(googleCal(g))}" target="_blank" rel="noopener">🗓 구글 캘린더에 추가 <small>구글 계정 캘린더</small></a>
+    <a class="cal-opt sub" href="${esc(feed)}">🔔 ${esc(fn)} 오픈 일정 전체 구독 <small>새 오픈이 생기면 캘린더에 자동으로 추가돼요</small></a>`;
+  $("#calBody").querySelector("[data-ics]").onclick = () => { downloadICS(g); bumpInt(gearOf(g),1); };
+  $("#calBg").hidden = false;
+}
+
+// 🔗 공유
+async function shareGroup(g){
+  const id = g.items[0].id, url = location.href.split(/[?#]/)[0] + `?id=${encodeURIComponent(id)}`;
+  const title = (g.items.length>1 ? g.place : g.items[0].name);
+  const text = g.ph==="wait" ? `${title} — ${kdt(g.begin)} 예약 오픈` : `${title} — ${kdt(g.end)}까지 접수`;
+  try { if (navigator.share) { await navigator.share({ title, text, url }); return; } } catch(e){ return; }
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); showMini("링크를 복사했어요. 카톡이나 카페에 붙여넣으세요"); }
+  catch(e){ prompt("이 링크를 복사하세요", url); }
+}
+let miniT;
+function showMini(msg){ const el=$("#toast"); el.innerHTML=`<span>${esc(msg)}</span>`; el.hidden=false; requestAnimationFrame(()=>el.classList.add("show")); clearTimeout(miniT); miniT=setTimeout(()=>{ el.classList.remove("show"); setTimeout(()=>el.hidden=true,250); },3000); }
 
 // 카테고리별 쿠팡 파트너스 상품 (docs/products.json)
 let PRODUCTS = window.__P || {};
@@ -544,13 +642,17 @@ function card(g){
   GMAP[g.key] = g;
   return `<article class="card ${st.heroKey===g.key?"picked":""}" data-gkey="${esc(g.key)}" style="--c:${c.c}" title="눌러서 위에 크게 보기">
     <div class="card-top">
-      <div class="meta-row">${c.e} ${c.n}<span class="area">· ${esc(g.area)}</span>${badge(g)}</div>
+      <div class="meta-row">${c.e} ${c.n}<span class="area">· ${esc(g.area)}</span>${isReopen(g)?`<span class="badge b-reopen">🔓 다시 열림</span>`:""}${badge(g)}</div>
       <h4>${esc(title)}${single?"":` <span class="optcnt">${g.items.length}개 항목</span>`}</h4>
       <div class="time">🕘 <span>${timeTxt}</span></div>
       <div class="time">📍 <span>${esc(single?placeName(g.items[0].place):g.place)} · 이용 ${md(g.useB)}~${md(g.useE)}</span></div>
+      ${patternOf(g)?`<div class="time pattern">📈 <span>${esc(patternOf(g).text)}</span></div>`:""}
     </div>
     ${opts}
-    <div class="card-foot"><a class="pri" data-book="${esc(gearOf(g)||"")}" href="${esc(single?g.items[0].url:g.url)}" target="_blank" rel="noopener">예약 페이지 열기</a></div>
+    <div class="card-foot"><a class="pri" data-book="${esc(gearOf(g)||"")}" href="${esc(single?g.items[0].url:g.url)}" target="_blank" rel="noopener">예약 페이지 열기</a>
+      <button class="ibtn ${isFav(g)?"on":""}" data-fav="${esc(g.key)}" title="관심 등록" aria-label="관심 등록">${isFav(g)?"★":"☆"}</button>
+      ${g.ph!=="closed"?`<button class="ibtn" data-cal="${esc(g.key)}" title="${g.ph==="wait"?"오픈 알림":"마감 알림"}" aria-label="캘린더 알림">📅</button>`:""}
+      <button class="ibtn" data-share="${esc(g.key)}" title="공유" aria-label="공유">🔗</button></div>
     ${adLine(g)}
   </article>`;
 }
@@ -625,7 +727,7 @@ function row(g){
   return `<div class="row-wrap ${open?"open":""}">
     <button class="row" data-row="${esc(g.key)}" style="--c:${c.c}">
       <span class="r-bar"></span>
-      <span class="r-main"><b>${esc(title)}</b><small>${esc(g.area)} · ${esc(g.items[0].cat||c.n)}${g.items.length>1?` · ${g.items.length}개 항목`:""}</small></span>
+      <span class="r-main"><b>${isFav(g)?"★ ":""}${isReopen(g)?"🔓 ":""}${esc(title)}</b><small>${esc(g.area)} · ${esc(g.items[0].cat||c.n)}${g.items.length>1?` · ${g.items.length}개 항목`:""}</small></span>
       <span class="r-time ${g.ph}">${shortTime(g)}</span><span class="r-arr">${open?"▴":"▾"}</span>
     </button>
     ${open?`<div class="row-card">${card(g)}</div>`:""}
@@ -675,9 +777,21 @@ function listView(list, openTitle){
   return html;
 }
 function renderHome(){
-  return interestStrip() + listView(filtered(), "✅ 지금 신청할 수 있어요");
+  const re = groups(filtered().filter(it=>REOPEN.has(it.id) && phase(it)==="open"));
+  const reSec = re.length ? `<div class="sec-h"><h3>🔓 방금 다시 열렸어요</h3><span class="n">최근 48시간 · ${re.length}곳</span></div><p class="sec-note">마감됐다가 다시 접수중으로 바뀐 곳이에요. 취소분일 수 있어 금방 마감될 수 있어요.</p><div class="sec-h" style="display:none"></div><div class="grid">${re.slice(0,4).map(card).join("")}</div>` : "";
+  return interestStrip() + reSec + listView(filtered(), "✅ 지금 신청할 수 있어요");
 }
 
+function renderFav(){
+  const list = D.items.filter(i=>FAV.has(i.id));
+  if (!list.length) return `<div class="fav-empty"><div style="font-size:40px">☆</div><b>아직 관심 등록한 곳이 없어요</b><p>카드 아래 ☆ 버튼을 누르면 여기에 모여요.<br>📅 버튼으로 오픈 시간을 휴대폰 캘린더에 넣어 두면 알림이 와요.</p></div>`;
+  const now = new Date();
+  const soon = groups(list.filter(it=>toD(it.rcptBegin)>now));
+  const open = groups(list.filter(it=>phase(it)==="open")).sort((a,b)=>a.end.localeCompare(b.end));
+  const rest = groups(list.filter(it=>phase(it)==="closed"));
+  const sec = (t,s,gs) => gs.length ? `<div class="sec-h"><h3>${t}</h3><span class="n">${s} · ${gs.length}곳</span></div><div class="grid">${gs.map(card).join("")}</div>` : "";
+  return sec("⏰ 곧 열려요","오픈 순",soon) + sec("✅ 지금 신청할 수 있어요","마감 임박순",open) + sec("⏸ 대기 중","마감·일시중지",rest);
+}
 function renderClass(){
   const list = baseFiltered().filter(it => catOf(it)==="class");
   return `<div class="class-hero"><b>🎨 구민 문화센터·강좌</b><span>서울시와 자치구가 여는 교육 강좌와 프로그램을 모았어요. 대부분 무료이거나 저렴해요.</span></div>` + listView(list, "✅ 지금 신청할 수 있는 강좌");
@@ -715,9 +829,10 @@ function renderCal(){
 function render(){
   renderChips();
   const v=$("#view");
-  v.innerHTML = st.view==="home"?renderHome():st.view==="class"?renderClass():renderCal();
-  $("#chips").style.display = st.view==="class"?"none":"";
-  $("#toggleWrap").style.display = st.view==="cal"?"none":"";
+  v.innerHTML = st.view==="home"?renderHome():st.view==="class"?renderClass():st.view==="fav"?renderFav():renderCal();
+  $("#chipsWrap").style.display = (st.view==="class"||st.view==="fav")?"none":"";
+  $("#toggleWrap").style.display = (st.view==="cal"||st.view==="fav")?"none":"";
+  const fb = document.querySelectorAll("[data-favcount]"); fb.forEach(b=>b.textContent = FAV.size ? groups(D.items.filter(i=>FAV.has(i.id))).length : "");
   $("#hero").style.display = st.view==="home"?"":"none";
   if (st.view==="cal"){
     $("#prev").onclick=()=>{st.month=new Date(st.month.getFullYear(),st.month.getMonth()-1,1);st.sel=null;render();};
@@ -742,6 +857,12 @@ function setView(v){ st.view=v; document.querySelectorAll("#nav button,#tabbar b
 document.querySelectorAll("#nav button,#tabbar button").forEach(b=>b.onclick=()=>setView(b.dataset.v));
 // 준비물 열기 · 예약 후 안내 (화면 어디서든)
 document.addEventListener("click", e => {
+  const fv = e.target.closest("[data-fav]");
+  if (fv){ e.preventDefault(); e.stopPropagation(); const g=GMAP[fv.dataset.fav]; if(g){ const on=toggleFav(g); showMini(on?"내 목록에 담았어요 ⭐":"내 목록에서 뺐어요"); render(); } return; }
+  const cl = e.target.closest("[data-cal]");
+  if (cl){ e.preventDefault(); e.stopPropagation(); const g=GMAP[cl.dataset.cal]; if(g) openCal(g); return; }
+  const sh = e.target.closest("[data-share]");
+  if (sh){ e.preventDefault(); e.stopPropagation(); const g=GMAP[sh.dataset.share]; if(g) shareGroup(g); return; }
   const o = e.target.closest("[data-gearopen]");
   if (o){ e.preventDefault(); e.stopPropagation(); openGear(o.dataset.gearopen); return; }
   const gl = e.target.closest("a[data-gear]");
@@ -750,6 +871,9 @@ document.addEventListener("click", e => {
   if (b && b.dataset.book) setTimeout(()=>bookToast(b.dataset.book), 300);
 }, true);
 $("#clearInt").onclick = () => { try { localStorage.removeItem(INT_KEY); localStorage.removeItem("theme"); } catch(e){} $("#clearInt").textContent = "관심 기록을 지웠어요 ✓"; render(); };
+$("#calClose").onclick = () => { $("#calBg").hidden = true; };
+$("#calBg").onclick = e => { if (e.target.id==="calBg") $("#calBg").hidden = true; };
+document.addEventListener("keydown", e => { if (e.key==="Escape") $("#calBg").hidden = true; });
 $("#gearClose").onclick = () => { $("#gearBg").hidden = true; };
 $("#gearBg").onclick = e => { if (e.target.id==="gearBg") $("#gearBg").hidden = true; };
 document.addEventListener("keydown", e => { if (e.key==="Escape") $("#gearBg").hidden = true; });
@@ -793,6 +917,14 @@ $("#areaGrid").onclick = e => { const b=e.target.closest("[data-area]"); if(!b) 
 $("#upd").textContent = D.updatedAt;
 $("#introSub").textContent = `${D.count.toLocaleString()}개 서비스 · ${D.updatedAt} 갱신`;
 const t = kst(new Date()); st.month = new Date(t.getFullYear(), t.getMonth(), 1);
+(function deepLink(){
+  const qs = new URLSearchParams(location.search);
+  if (qs.get("cat") && CAT[qs.get("cat")]) st.cat = qs.get("cat");
+  if (qs.get("area")) { st.area = qs.get("area"); $("#areaLbl").textContent = st.area; $("#areaBtn").classList.add("on"); }
+  if (qs.get("q")) $("#q").value = qs.get("q");
+  const id = qs.get("id");
+  if (id){ const g = groups(D.items).find(x=>x.items.some(i=>i.id===id)); if (g){ GMAP[g.key]=g; st.heroKey=g.key; } }
+})();
 renderHero(); render();
 }).catch(()=>{document.querySelector("#view").innerHTML='<div class="empty">데이터를 불러오지 못했어요.</div>';});
 </script>
