@@ -177,6 +177,15 @@ main{max-width:1080px;margin:0 auto;padding:18px}
 .hero-gear{margin-top:14px}.hero-gear .gear-h{color:rgba(255,255,255,.85)}
 .hero-gear .gear-row a{background:rgba(255,255,255,.95);color:#111318}
 .card-foot{align-items:stretch}
+.ad-line{display:flex;align-items:center;gap:6px;margin:0 20px 12px;padding:6px;border-radius:12px;background:var(--surface2)}
+.al-main{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.al-main img,.al-noimg{width:40px;height:40px;flex:0 0 40px;border-radius:8px;object-fit:cover;background:#fff;display:grid;place-items:center}
+.al-txt{min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.al-tag{font-size:11px;font-weight:800;color:var(--faint)}
+.al-name{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.al-price{font-size:13px;font-weight:800;white-space:nowrap;margin-left:auto;padding-left:6px}
+.al-more{flex:0 0 auto;border:0;background:var(--surface);border-radius:9px;padding:8px 10px;font:inherit;font-size:12px;font-weight:800;color:var(--sub);cursor:pointer}
+.al-main:hover .al-name{text-decoration:underline}
 .gear-btn{flex:0 0 auto;display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--surface);border-radius:11px;padding:0 13px;font-weight:700;font-size:14px;color:var(--sub);cursor:pointer}
 .gear-btn:hover{border-color:var(--wait);color:var(--wait)}
 .pick-strip{width:100%;display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--wait) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--wait) 25%,transparent);border-radius:12px;padding:10px 14px;margin:6px 0 2px;cursor:pointer;font:inherit;font-size:14px;color:var(--ink);text-align:left}
@@ -254,8 +263,8 @@ footer{max-width:1080px;margin:30px auto 0;padding:0 18px;color:var(--faint);fon
 </div>
 
 <div class="sheet-bg" id="gearBg" hidden>
-  <div class="sheet" role="dialog" aria-label="준비물">
-    <div class="sheet-h"><b id="gearTitle">준비물</b><button class="icon-btn" id="gearClose" aria-label="닫기">✕</button></div>
+  <div class="sheet" role="dialog" aria-label="추천 아이템">
+    <div class="sheet-h"><b id="gearTitle">추천 아이템</b><button class="icon-btn" id="gearClose" aria-label="닫기">✕</button></div>
     <div class="ggrid" id="gearGrid"></div>
     <p class="disclose">이 사이트는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
   </div>
@@ -363,22 +372,22 @@ function badge(g){
 let PRODUCTS = window.__P || {};
 // 활동 → 준비물 매칭 (구체적인 것 먼저). must: 상품명에 꼭 있어야 하는 단어
 const GEAR = [
-  {k:"petcamp",  re:/반려동물\s*캠핑|애견/,          t:"🐶 반려견 캠핑 준비물", must:/애견|강아지|반려|펫/},
-  {k:"bbq",      re:/바비큐|바베큐|캠프파이어/,        t:"🔥 바비큐 준비물",     must:/바베큐|그릴|숯|집게|석쇠|화로/},
-  {k:"camp",     re:/캠핑|글램핑|야영/,               t:"⛺ 캠핑 준비물",       must:/캠핑|텐트|타프|랜턴|침낭|에어매트|자충매트|코펠|아이스박스|그늘막|버너/, no:/요가|필라테스|등반|클라이밍|수영/},
-  {k:"yoga",     re:/요가|필라테스|스트레칭/,          t:"🧘 요가 준비물",       must:/요가|필라테스|폼롤러|스트레칭/, no:/캠핑|등반|클라이밍|장갑/},
-  {k:"swim",     re:/수영/,                           t:"🏊 수영 준비물",       must:/수영|수경|수모|물안경|오리발/},
-  {k:"tennis",   re:/테니스/,                         t:"🎾 테니스 준비물",     must:/테니스/},
-  {k:"soccer",   re:/풋살|축구/,                      t:"⚽ 풋살·축구 준비물",  must:/풋살|축구/},
-  {k:"golf",     re:/파크골프|골프/,                   t:"⛳ 파크골프 준비물",   must:/파크골프|골프/},
-  {k:"pingpong", re:/탁구/,                           t:"🏓 탁구 준비물",       must:/탁구/},
-  {k:"badminton",re:/배드민턴/,                       t:"🏸 배드민턴 준비물",   must:/배드민턴|셔틀콕/},
-  {k:"basket",   re:/농구/,                           t:"🏀 농구 준비물",       must:/농구/},
-  {k:"dance",    re:/댄스|에어로빅|줌바/,              t:"💃 댄스 준비물",       must:/댄스|운동화|에어로빅/},
-  {k:"art",      re:/수채화|미술|드로잉|그림|민화/,     t:"🎨 그림 준비물",       must:/수채|물감|붓|스케치북|색연필|드로잉/},
-  {k:"craft",    re:/공예|만들기|자개|원데이|DIY/,      t:"✂️ 만들기 준비물",     must:/공예|DIY|만들기|키트|자개|가죽|비즈/},
-  {k:"birding",  re:/탐조|새를|조류/,                  t:"🔭 탐조 준비물",       must:/쌍안경|망원경/},
-  {k:"star",     re:/천문대|천체|별자리|달 /,           t:"🌙 별 보기 준비물",    must:/천체|망원경/},
+  {k:"petcamp",  re:/반려동물\s*캠핑|애견/,          t:"🐶 반려견 캠핑 추천 아이템", must:/애견|강아지|반려|펫/},
+  {k:"bbq",      re:/바비큐|바베큐|캠프파이어/,        t:"🔥 바비큐 추천 아이템",     must:/바베큐|그릴|숯|집게|석쇠|화로/},
+  {k:"camp",     re:/캠핑|글램핑|야영/,               t:"⛺ 캠핑 추천 아이템",       must:/캠핑|텐트|타프|랜턴|침낭|에어매트|자충매트|코펠|아이스박스|그늘막|버너/, no:/요가|필라테스|등반|클라이밍|수영/},
+  {k:"yoga",     re:/요가|필라테스|스트레칭/,          t:"🧘 요가 추천 아이템",       must:/요가|필라테스|폼롤러|스트레칭/, no:/캠핑|등반|클라이밍|장갑/},
+  {k:"swim",     re:/수영/,                           t:"🏊 수영 추천 아이템",       must:/수영|수경|수모|물안경|오리발/},
+  {k:"tennis",   re:/테니스/,                         t:"🎾 테니스 추천 아이템",     must:/테니스/},
+  {k:"soccer",   re:/풋살|축구/,                      t:"⚽ 풋살·축구 추천 아이템",  must:/풋살|축구/},
+  {k:"golf",     re:/파크골프|골프/,                   t:"⛳ 파크골프 추천 아이템",   must:/파크골프|골프/},
+  {k:"pingpong", re:/탁구/,                           t:"🏓 탁구 추천 아이템",       must:/탁구/},
+  {k:"badminton",re:/배드민턴/,                       t:"🏸 배드민턴 추천 아이템",   must:/배드민턴|셔틀콕/},
+  {k:"basket",   re:/농구/,                           t:"🏀 농구 추천 아이템",       must:/농구/},
+  {k:"dance",    re:/댄스|에어로빅|줌바/,              t:"💃 댄스 추천 아이템",       must:/댄스|운동화|에어로빅/},
+  {k:"art",      re:/수채화|미술|드로잉|그림|민화/,     t:"🎨 그림 추천 아이템",       must:/수채|물감|붓|스케치북|색연필|드로잉/},
+  {k:"craft",    re:/공예|만들기|자개|원데이|DIY/,      t:"✂️ 만들기 추천 아이템",     must:/공예|DIY|만들기|키트|자개|가죽|비즈/},
+  {k:"birding",  re:/탐조|새를|조류/,                  t:"🔭 탐조 추천 아이템",       must:/쌍안경|망원경/},
+  {k:"star",     re:/천문대|천체|별자리|달 /,           t:"🌙 별 보기 추천 아이템",    must:/천체|망원경/},
 ];
 const GMAPK = Object.fromEntries(GEAR.map(x=>[x.k,x]));
 // 장소 이름(카드 제목) 기준으로 먼저 고르고, 없으면 항목 이름 중 가장 많이 걸리는 활동
@@ -403,6 +412,21 @@ function gearRow(k){
   return `<div class="gear-row">${gearList(k).slice(0,6).map(p=>
     `<a href="${esc(p.url)}" target="_blank" rel="noopener sponsored" data-gear="${k}">${p.image?`<img src="${esc(p.image)}" alt="" loading="lazy">`:""}<span class="gn">${esc(p.name)}</span>${p.price?`<span class="gp">${Number(p.price).toLocaleString()}원</span>`:""}</a>`).join("")}</div>`;
 }
+// 카드마다 한 줄: 작은 사진 + 상품명 + 가격 (카드마다 다른 상품이 돌아가며 노출)
+const hashStr = s => { let h=0; for (const c of s) h=(h*31+c.charCodeAt(0))|0; return Math.abs(h); };
+function adLine(g){
+  const k = gearOf(g), list = k ? gearList(k) : [];
+  if (!list.length) return "";
+  const p = list[hashStr(g.key) % list.length];
+  return `<div class="ad-line">
+    <a class="al-main" href="${esc(p.url)}" target="_blank" rel="noopener sponsored" data-gear="${k}">
+      ${p.image?`<img src="${esc(p.image)}" alt="" loading="lazy">`:`<span class="al-noimg">🛍</span>`}
+      <span class="al-txt"><span class="al-tag">${GMAPK[k].t.replace(/^\S+\s/,"")}</span><span class="al-name">${esc(p.name)}</span></span>
+      ${p.price?`<b class="al-price">${Number(p.price).toLocaleString()}원</b>`:""}
+    </a>
+    ${list.length>1?`<button class="al-more" data-gearopen="${k}">+${list.length-1}</button>`:""}
+  </div>`;
+}
 function gearBtn(k){
   if (!k || !gearList(k).length) return "";
   return `<button class="gear-btn" data-gearopen="${k}" title="${GMAPK[k].t}">🛒<span>준비물</span></button>`;
@@ -420,7 +444,7 @@ let toastT;
 function bookToast(k){
   if (!k || !gearList(k).length) return;
   const el = $("#toast");
-  el.innerHTML = `<span>예약 잘 되길 바라요! ${GMAPK[k].t.replace(/^\S+\s/,"")}도 챙기셨나요?</span><button data-gearopen="${k}">보기</button><button class="x" aria-label="닫기">✕</button>`;
+  el.innerHTML = `<span>예약 잘 되길 바라요! 함께 쓰면 좋은 ${GMAPK[k].t.replace(/^\S+\s/,"")}도 둘러보세요</span><button data-gearopen="${k}">보기</button><button class="x" aria-label="닫기">✕</button>`;
   el.hidden = false; requestAnimationFrame(()=>el.classList.add("show"));
   el.querySelector(".x").onclick = () => { el.classList.remove("show"); setTimeout(()=>el.hidden=true,250); };
   clearTimeout(toastT); toastT = setTimeout(()=>{ el.classList.remove("show"); setTimeout(()=>el.hidden=true,250); }, 8000);
@@ -461,7 +485,8 @@ function card(g){
       <div class="time">📍 <span>${esc(single?placeName(g.items[0].place):g.place)} · 이용 ${md(g.useB)}~${md(g.useE)}</span></div>
     </div>
     ${opts}
-    <div class="card-foot"><a class="pri" data-book="${esc(gearOf(g)||"")}" href="${esc(single?g.items[0].url:g.url)}" target="_blank" rel="noopener">예약 페이지 열기</a>${gearBtn(gearOf(g))}</div>
+    ${adLine(g)}
+    <div class="card-foot"><a class="pri" data-book="${esc(gearOf(g)||"")}" href="${esc(single?g.items[0].url:g.url)}" target="_blank" rel="noopener">예약 페이지 열기</a></div>
   </article>`;
 }
 
@@ -495,7 +520,7 @@ function renderHero(flash){
   }
   const url = g.items.length===1 ? g.items[0].url : g.url;
   $("#hero").innerHTML = `<div class="hero ${flash?"flash":""}">
-    <div><div class="lbl">${lbl}</div><h2>${heroTitle(g)}</h2>${body}${picked && gearOf(g) && gearList(gearOf(g)).length ? `<button class="hero-gearbtn" data-gearopen="${gearOf(g)}">🛒 ${GMAPK[gearOf(g)].t} 보기</button>`:""}</div>
+    <div><div class="lbl">${lbl}</div><h2>${heroTitle(g)}</h2>${body}${picked && gearOf(g) && gearList(gearOf(g)).length ? `<button class="hero-gearbtn" data-gearopen="${gearOf(g)}">🛍 ${GMAPK[gearOf(g)].t} 보기</button>`:""}</div>
     <div class="hero-side">
       <div class="stat"><span>7일 안에 열리는 곳</span><b>${weekN}</b></div>
       <div class="stat"><span>지금 신청할 수 있는 곳</span><b>${openN}</b></div>
