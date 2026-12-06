@@ -1,0 +1,26 @@
+{
+  "remind_hours": [24, 1],
+  "mention": "",
+  "subscriptions": [
+    {
+      "name": "캠핑장",
+      "categories": ["캠핑장"],
+      "events": ["NEW", "REOPEN", "SOON"]
+    },
+    {
+      "name": "반려동물 캠핑장",
+      "keywords": ["반려동물 캠핑"],
+      "events": ["NEW", "REOPEN", "SOON"]
+    },
+    {
+      "name": "테니스장",
+      "categories": ["테니스장"],
+      "events": ["REOPEN", "SOON"]
+    },
+    {
+      "name": "풋살·축구장",
+      "categories": ["풋살장", "축구장"],
+      "events": ["REOPEN", "SOON"]
+    }
+  ]
+}
