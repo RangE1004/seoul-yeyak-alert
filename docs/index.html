@@ -97,6 +97,24 @@ main{max-width:1080px;margin:0 auto;padding:18px}
 .toggle input:checked+.sw::after{left:19px}
 .legend-inline{display:flex;gap:12px;font-size:12px;color:var(--faint);margin:0 2px 6px}
 .legend-inline span{display:inline-flex;align-items:center;gap:5px}.legend-inline i{width:8px;height:8px;border-radius:50%}
+.subchips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.subchip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:var(--sub)}
+.subchip b{color:var(--faint);font-weight:700;margin-left:2px}
+.subchip.on{background:var(--brand2);border-color:var(--brand2);color:#fff}.subchip.on b{color:rgba(255,255,255,.8)}
+.rows-h{margin:20px 2px 8px;font-weight:800;font-size:15px}.rows-h small{color:var(--faint);font-weight:600;margin-left:6px}
+.rows{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.row-wrap+.row-wrap{border-top:1px solid var(--line)}
+.row{width:100%;display:flex;align-items:center;gap:12px;padding:12px 16px 12px 0;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.row:hover{background:var(--surface2)}
+.r-bar{width:4px;align-self:stretch;background:var(--c);border-radius:0 3px 3px 0}
+.r-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.r-main b{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-main small{font-size:12px;color:var(--faint)}
+.r-time{font-size:13px;font-weight:800;white-space:nowrap}
+.r-time.open{color:var(--open)} .r-time.wait{color:var(--wait)} .r-time.closed{color:var(--closed)}
+.r-arr{color:var(--faint);font-size:12px}
+.row-card{padding:4px 12px 14px;background:var(--surface2)}
+.row-card .card{box-shadow:none}
 .loadmore{display:block;margin:14px auto 0;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:11px 20px;font-weight:700;cursor:pointer}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .search{display:flex;gap:8px;margin-bottom:6px}
@@ -192,9 +210,10 @@ main{max-width:1080px;margin:0 auto;padding:18px}
 .pick-strip span{color:var(--sub)} .pick-strip em{margin-left:auto;font-style:normal;color:var(--wait);font-weight:800}
 .hero-gearbtn{margin-top:14px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;padding:8px 12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .ggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.gcard{text-decoration:none;color:var(--ink);background:var(--surface2);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.gcard{position:relative;text-decoration:none;color:var(--ink);background:var(--surface2);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}
 .gcard img,.gcard .noimg{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;background:#fff;display:grid;place-items:center;font-size:28px}
 .gcard .gn{font-size:13px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.grank{position:absolute;top:14px;left:14px;background:var(--ink);color:var(--bg);font-size:11px;font-weight:800;border-radius:7px;padding:2px 7px}
 .gcard .gp{font-size:15px;font-weight:800}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;transition:.25s;z-index:60;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:calc(100% - 24px);font-size:14px}
 .toast.show{transform:translate(-50%,0);opacity:1}
@@ -263,8 +282,8 @@ footer{max-width:1080px;margin:30px auto 0;padding:0 18px;color:var(--faint);fon
 </div>
 
 <div class="sheet-bg" id="gearBg" hidden>
-  <div class="sheet" role="dialog" aria-label="추천 아이템">
-    <div class="sheet-h"><b id="gearTitle">추천 아이템</b><button class="icon-btn" id="gearClose" aria-label="닫기">✕</button></div>
+  <div class="sheet" role="dialog" aria-label="추천 상품">
+    <div class="sheet-h"><b id="gearTitle">추천 상품</b><button class="icon-btn" id="gearClose" aria-label="닫기">✕</button></div>
     <div class="ggrid" id="gearGrid"></div>
     <p class="disclose">이 사이트는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
   </div>
@@ -312,7 +331,7 @@ const RENTAL = /대관|다목적실|다목적체육관|체육관\(|탁구대|코
 const ROOM = /(주민센터|자치회관|센터|회관).{0,12}(문화)?교실\s*\d*\s*$|\d층|교실\s*\d+\s*$|\d*실\s*\(|실\s*$/;
 const isLesson = it => LESSON.test(it.name) && !RENTAL.test(it.name) && !ROOM.test(it.name);
 const CAT = Object.fromEntries(CATS.map(c=>[c.k,c]));
-const st = { view:"home", cat:"all", month:null, sel:null, open:{}, wait:false, lim:{}, area:"", heroKey:null };
+const st = { view:"home", cat:"all", month:null, sel:null, open:{}, wait:false, lim:{}, area:"", heroKey:null, sub:{}, exp:{} };
 const PAGE = 24;
 const GMAP = {};
 
@@ -372,24 +391,25 @@ function badge(g){
 let PRODUCTS = window.__P || {};
 // 활동 → 준비물 매칭 (구체적인 것 먼저). must: 상품명에 꼭 있어야 하는 단어
 const GEAR = [
-  {k:"petcamp",  re:/반려동물\s*캠핑|애견/,          t:"🐶 반려견 캠핑 추천 아이템", must:/애견|강아지|반려|펫/},
-  {k:"bbq",      re:/바비큐|바베큐|캠프파이어/,        t:"🔥 바비큐 추천 아이템",     must:/바베큐|그릴|숯|집게|석쇠|화로/},
-  {k:"camp",     re:/캠핑|글램핑|야영/,               t:"⛺ 캠핑 추천 아이템",       must:/캠핑|텐트|타프|랜턴|침낭|에어매트|자충매트|코펠|아이스박스|그늘막|버너/, no:/요가|필라테스|등반|클라이밍|수영/},
-  {k:"yoga",     re:/요가|필라테스|스트레칭/,          t:"🧘 요가 추천 아이템",       must:/요가|필라테스|폼롤러|스트레칭/, no:/캠핑|등반|클라이밍|장갑/},
-  {k:"swim",     re:/수영/,                           t:"🏊 수영 추천 아이템",       must:/수영|수경|수모|물안경|오리발/},
-  {k:"tennis",   re:/테니스/,                         t:"🎾 테니스 추천 아이템",     must:/테니스/},
-  {k:"soccer",   re:/풋살|축구/,                      t:"⚽ 풋살·축구 추천 아이템",  must:/풋살|축구/},
-  {k:"golf",     re:/파크골프|골프/,                   t:"⛳ 파크골프 추천 아이템",   must:/파크골프|골프/},
-  {k:"pingpong", re:/탁구/,                           t:"🏓 탁구 추천 아이템",       must:/탁구/},
-  {k:"badminton",re:/배드민턴/,                       t:"🏸 배드민턴 추천 아이템",   must:/배드민턴|셔틀콕/},
-  {k:"basket",   re:/농구/,                           t:"🏀 농구 추천 아이템",       must:/농구/},
-  {k:"dance",    re:/댄스|에어로빅|줌바/,              t:"💃 댄스 추천 아이템",       must:/댄스|운동화|에어로빅/},
-  {k:"art",      re:/수채화|미술|드로잉|그림|민화/,     t:"🎨 그림 추천 아이템",       must:/수채|물감|붓|스케치북|색연필|드로잉/},
-  {k:"craft",    re:/공예|만들기|자개|원데이|DIY/,      t:"✂️ 만들기 추천 아이템",     must:/공예|DIY|만들기|키트|자개|가죽|비즈/},
-  {k:"birding",  re:/탐조|새를|조류/,                  t:"🔭 탐조 추천 아이템",       must:/쌍안경|망원경/},
-  {k:"star",     re:/천문대|천체|별자리|달 /,           t:"🌙 별 보기 추천 아이템",    must:/천체|망원경/},
+  {k:"petcamp",  re:/반려동물\s*캠핑|애견/,          t:"🐶 반려견 캠핑 추천 상품", must:/애견|강아지|반려|펫/},
+  {k:"bbq",      re:/바비큐|바베큐|캠프파이어/,        t:"🔥 바비큐 추천 상품",     must:/바베큐|그릴|숯|집게|석쇠|화로/},
+  {k:"camp",     re:/캠핑|글램핑|야영/,               t:"⛺ 캠핑 추천 상품",       must:/캠핑|텐트|타프|랜턴|침낭|에어매트|자충매트|코펠|아이스박스|그늘막|버너/, no:/요가|필라테스|등반|클라이밍|수영/},
+  {k:"yoga",     re:/요가|필라테스|스트레칭/,          t:"🧘 요가 추천 상품",       must:/요가|필라테스|폼롤러|스트레칭/, no:/캠핑|등반|클라이밍|장갑/},
+  {k:"swim",     re:/수영/,                           t:"🏊 수영 추천 상품",       must:/수영|수경|수모|물안경|오리발/},
+  {k:"tennis",   re:/테니스/,                         t:"🎾 테니스 추천 상품",     must:/테니스/},
+  {k:"soccer",   re:/풋살|축구/,                      t:"⚽ 풋살·축구 추천 상품",  must:/풋살|축구/},
+  {k:"golf",     re:/파크골프|골프/,                   t:"⛳ 파크골프 추천 상품",   must:/파크골프|골프/},
+  {k:"pingpong", re:/탁구/,                           t:"🏓 탁구 추천 상품",       must:/탁구/},
+  {k:"badminton",re:/배드민턴/,                       t:"🏸 배드민턴 추천 상품",   must:/배드민턴|셔틀콕/},
+  {k:"basket",   re:/농구/,                           t:"🏀 농구 추천 상품",       must:/농구/},
+  {k:"dance",    re:/댄스|에어로빅|줌바/,              t:"💃 댄스 추천 상품",       must:/댄스|운동화|에어로빅/},
+  {k:"art",      re:/수채화|미술|드로잉|그림|민화/,     t:"🎨 그림 추천 상품",       must:/수채|물감|붓|스케치북|색연필|드로잉/},
+  {k:"craft",    re:/공예|만들기|자개|원데이|DIY/,      t:"✂️ 만들기 추천 상품",     must:/공예|DIY|만들기|키트|자개|가죽|비즈/},
+  {k:"birding",  re:/탐조|새를|조류/,                  t:"🔭 탐조 추천 상품",       must:/쌍안경|망원경/},
+  {k:"star",     re:/천문대|천체|별자리|달 /,           t:"🌙 별 보기 추천 상품",    must:/천체|망원경/},
 ];
 const GMAPK = Object.fromEntries(GEAR.map(x=>[x.k,x]));
+const PRICE_CAP = {camp:50000,petcamp:50000,bbq:40000,yoga:30000,swim:30000,tennis:40000,soccer:60000,golf:100000,pingpong:50000,badminton:50000,basket:40000,dance:50000,art:30000,craft:20000,birding:60000,star:150000};
 // 장소 이름(카드 제목) 기준으로 먼저 고르고, 없으면 항목 이름 중 가장 많이 걸리는 활동
 const gearOf = g => {
   const head = g.items.length===1 ? g.items[0].name : g.place;
@@ -399,7 +419,9 @@ const gearOf = g => {
 };
 const gearList = k => { const r = GMAPK[k], list = PRODUCTS[k] || []; if (!r) return [];
   const seen = new Set();  // 색상만 다른 같은 상품은 하나만
-  return list.filter(p=>{ const n=p.name||""; if(!r.must.test(n) || (r.no && r.no.test(n))) return false;
+  const cap = PRICE_CAP[k] || 50000;
+  return list.slice().sort((a,b)=>((b.rocket?1:0)-(a.rocket?1:0)) || ((a.rank||99)-(b.rank||99))).filter(p=>{ const n=p.name||""; if(!r.must.test(n) || (r.no && r.no.test(n))) return false;
+    if (!p.price || Number(p.price) > cap) return false;
     const key = n.replace(/\s+/g,"").slice(0,14); if (seen.has(key)) return false; seen.add(key); return true; }); };
 
 // 관심 기록: 누른 카드·상품의 활동을 이 브라우저에만 저장
@@ -417,7 +439,7 @@ const hashStr = s => { let h=0; for (const c of s) h=(h*31+c.charCodeAt(0))|0; r
 function adLine(g){
   const k = gearOf(g), list = k ? gearList(k) : [];
   if (!list.length) return "";
-  const p = list[hashStr(g.key) % list.length];
+  const p = list[hashStr(g.key) % Math.min(3, list.length)];
   return `<div class="ad-line">
     <a class="al-main" href="${esc(p.url)}" target="_blank" rel="noopener sponsored" data-gear="${k}">
       ${p.image?`<img src="${esc(p.image)}" alt="" loading="lazy">`:`<span class="al-noimg">🛍</span>`}
@@ -435,8 +457,8 @@ function openGear(k){
   if (!k || !gearList(k).length) return;
   bumpInt(k, 1);
   $("#gearTitle").textContent = GMAPK[k].t;
-  $("#gearGrid").innerHTML = gearList(k).slice(0,6).map(p=>
-    `<a class="gcard" href="${esc(p.url)}" target="_blank" rel="noopener sponsored" data-gear="${k}">${p.image?`<img src="${esc(p.image)}" alt="" loading="lazy">`:"<div class='noimg'>🛒</div>"}<span class="gn">${esc(p.name)}</span>${p.price?`<span class="gp">${Number(p.price).toLocaleString()}원</span>`:""}</a>`).join("");
+  $("#gearGrid").innerHTML = gearList(k).slice(0,6).map((p,i)=>
+    `<a class="gcard" href="${esc(p.url)}" target="_blank" rel="noopener sponsored" data-gear="${k}"><span class="grank">${i+1}위</span>${p.image?`<img src="${esc(p.image)}" alt="" loading="lazy">`:"<div class='noimg'>🛒</div>"}<span class="gn">${esc(p.name)}</span>${p.price?`<span class="gp">${Number(p.price).toLocaleString()}원</span>`:""}</a>`).join("");
   $("#gearGrid").querySelectorAll("[data-gear]").forEach(a=>a.addEventListener("click",()=>bumpInt(k,3)));
   $("#gearBg").hidden = false;
 }
@@ -553,12 +575,39 @@ function renderChips(){
   if (window.__chipEdge) requestAnimationFrame(window.__chipEdge);
 }
 
+const BIG = 12, TOPN = 4, ROWPAGE = 40;
+function shortTime(g){ return g.ph==="wait" ? `${md(g.begin)} ${hm(g.begin)} 오픈` : g.ph==="open" ? `~${md(g.end)} ${hm(g.end)}` : esc(g.status); }
+function row(g){
+  const c = CAT[g.cat], title = g.items.length===1 ? g.items[0].name : g.place, open = st.exp[g.key];
+  return `<div class="row-wrap ${open?"open":""}">
+    <button class="row" data-row="${esc(g.key)}" style="--c:${c.c}">
+      <span class="r-bar"></span>
+      <span class="r-main"><b>${esc(title)}</b><small>${esc(g.area)} · ${esc(g.items[0].cat||c.n)}${g.items.length>1?` · ${g.items.length}개 항목`:""}</small></span>
+      <span class="r-time ${g.ph}">${shortTime(g)}</span><span class="r-arr">${open?"▴":"▾"}</span>
+    </button>
+    ${open?`<div class="row-card">${card(g)}</div>`:""}
+  </div>`;
+}
 function section(key, title, sub, gs){
   if (!gs.length) return "";
-  const lim = st.lim[key] || PAGE;
+  if (gs.length <= BIG){
+    const lim = st.lim[key] || PAGE;
+    return `<div class="sec-h"><h3>${title}</h3><span class="n">${sub} · ${gs.length}곳</span></div>
+      <div class="grid">${gs.slice(0,lim).map(card).join("")}</div>
+      ${gs.length>lim?`<button class="loadmore" data-lim="${key}">${gs.length-lim}곳 더 보기</button>`:""}`;
+  }
+  // 세부 종목(소분류) 칩
+  const cnt = {}; gs.forEach(g=>{ const s=g.items[0].cat||"기타"; cnt[s]=(cnt[s]||0)+1; });
+  const subs = Object.entries(cnt).sort((a,b)=>b[1]-a[1]);
+  const cur = st.sub[key] || "";
+  const list = cur ? gs.filter(g=>(g.items[0].cat||"기타")===cur) : gs;
+  const top = list.slice(0, TOPN), rest = list.slice(TOPN);
+  const lim = st.lim[key] || ROWPAGE;
   return `<div class="sec-h"><h3>${title}</h3><span class="n">${sub} · ${gs.length}곳</span></div>
-    <div class="grid">${gs.slice(0,lim).map(card).join("")}</div>
-    ${gs.length>lim?`<button class="loadmore" data-lim="${key}">${gs.length-lim}곳 더 보기</button>`:""}`;
+    <div class="subchips">${[["",gs.length],...subs].map(([s,n])=>`<button class="subchip ${cur===s?"on":""}" data-sub="${esc(key)}|${esc(s)}">${s||"전체"} <b>${n}</b></button>`).join("")}</div>
+    <div class="grid">${top.map(card).join("")}</div>
+    ${rest.length?`<div class="rows-h">나머지 ${rest.length}곳 <small>눌러서 펼치기</small></div><div class="rows">${rest.slice(0,lim).map(row).join("")}</div>
+      ${rest.length>lim?`<button class="loadmore" data-lim="${key}">${rest.length-lim}곳 더 보기</button>`:""}`:""}`;
 }
 function byDaySections(gs){
   const byDay = {}; gs.forEach(g=>(byDay[dayKey(g.begin)] ||= []).push(g));
@@ -632,7 +681,9 @@ function render(){
     renderHero(true); render(); scrollTo({top:0,behavior:"smooth"});
   });
   document.querySelectorAll("[data-gear]").forEach(el=>el.addEventListener("click",()=>bumpInt(el.dataset.gear,3)));
-  v.querySelectorAll("[data-lim]").forEach(b=>b.onclick=()=>{const k=b.dataset.lim; st.lim[k]=(st.lim[k]||PAGE)+PAGE; render();});
+  v.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{ const [k,s]=b.dataset.sub.split("|"); st.sub[k]=s; st.lim[k]=0; render(); });
+  v.querySelectorAll("[data-row]").forEach(b=>b.onclick=()=>{ const k=b.dataset.row; st.exp[k]=!st.exp[k]; render(); });
+  v.querySelectorAll("[data-lim]").forEach(b=>b.onclick=()=>{const k=b.dataset.lim; st.lim[k]=(st.lim[k]||(k==="open"||k==="rest"?ROWPAGE:PAGE))+ROWPAGE; render();});
 }
 
 function setView(v){ st.view=v; document.querySelectorAll("#nav button,#tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.v===v)); render(); scrollTo({top:0}); }
@@ -663,7 +714,7 @@ document.addEventListener("keydown", e => { if (e.key==="Escape") $("#gearBg").h
   $("#chipR").onclick = () => box.scrollBy({left:box.clientWidth*0.7});
   window.__chipEdge = edge;
 })();
-$("#chips").onclick = e => { const b=e.target.closest("[data-cat]"); if(b){st.cat=b.dataset.cat;st.lim={};render();} };
+$("#chips").onclick = e => { const b=e.target.closest("[data-cat]"); if(b){st.cat=b.dataset.cat;st.lim={};st.sub={};render();} };
 $("#showWait").addEventListener("change",e=>{st.wait=e.target.checked; st.lim={}; render();});
 $("#q").addEventListener("input",()=>{st.lim={};render();});
 
