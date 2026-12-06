@@ -225,10 +225,24 @@ def build_site_data(curr: dict[str, dict], now: datetime) -> dict:
 # ---------------------------------------------------------------- 쿠팡 파트너스
 
 PRODUCTS_PATH = ROOT / "docs" / "products.json"
-# 사이트의 카테고리 → 쿠팡 검색어
-GEAR_KEYWORDS = {
-    "camp": "캠핑용품", "yoga": "요가매트", "swim": "수영용품", "tennis": "테니스용품",
-    "soccer": "풋살화", "golf": "파크골프채", "pingpong": "탁구라켓", "badminton": "배드민턴라켓",
+# 사이트 활동 → 쿠팡 검색어 + 상품명 필수 단어(엉뚱한 상품 걸러내기)
+GEAR = {
+    "camp":      {"kw": "캠핑용품",       "must": r"캠핑|텐트|타프|랜턴|침낭|에어매트|자충매트|코펠|아이스박스|그늘막|버너", "no": r"요가|필라테스|등반|클라이밍|수영"},
+    "petcamp":   {"kw": "애견 캠핑용품",   "must": r"애견|강아지|반려|펫"},
+    "bbq":       {"kw": "바베큐 그릴",     "must": r"바베큐|그릴|숯|집게|석쇠|화로"},
+    "yoga":      {"kw": "요가매트",       "must": r"요가|필라테스|폼롤러|스트레칭", "no": r"캠핑|등반|클라이밍|장갑"},
+    "swim":      {"kw": "수영용품",       "must": r"수영|수경|수모|수영복|물안경|오리발"},
+    "tennis":    {"kw": "테니스용품",     "must": r"테니스"},
+    "soccer":    {"kw": "풋살화",         "must": r"풋살|축구"},
+    "golf":      {"kw": "파크골프채",     "must": r"파크골프|골프"},
+    "pingpong":  {"kw": "탁구라켓",       "must": r"탁구"},
+    "badminton": {"kw": "배드민턴라켓",   "must": r"배드민턴|셔틀콕"},
+    "basket":    {"kw": "농구공",         "must": r"농구"},
+    "dance":     {"kw": "댄스화",         "must": r"댄스|라인댄스|운동화|에어로빅"},
+    "art":       {"kw": "수채화 물감 세트", "must": r"수채|물감|붓|스케치북|색연필|드로잉"},
+    "craft":     {"kw": "공예 DIY 키트",   "must": r"공예|DIY|만들기|키트|자개|가죽|비즈"},
+    "birding":   {"kw": "쌍안경",         "must": r"쌍안경|망원경"},
+    "star":      {"kw": "천체망원경",     "must": r"천체|망원경"},
 }
 
 
@@ -247,7 +261,7 @@ def coupang_get(path_with_query: str, access: str, secret: str) -> dict:
 
 def update_products(now: datetime) -> None:
     """키가 있을 때만, 하루 한 번 카테고리별 상품을 받아 docs/products.json 에 저장.
-    호출량 제한(시간당 30회 미만)을 지키려고 하루 8회만 호출한다."""
+    호출량 제한(시간당 30회 미만)을 지키려고 하루 16회만, 2초 간격으로 호출한다."""
     access = os.environ.get("COUPANG_ACCESS_KEY", "").strip()
     secret = os.environ.get("COUPANG_SECRET_KEY", "").strip()
     if not (access and secret):
@@ -257,15 +271,19 @@ def update_products(now: datetime) -> None:
         return
     from urllib.parse import quote
     items, ok = {}, 0
-    for key, kw in GEAR_KEYWORDS.items():
+    import re as _re
+    for key, cfg in GEAR.items():
+        kw = cfg["kw"]
         try:
             data = coupang_get(
-                f"/v2/providers/affiliate_open_api/apis/openapi/v1/products/search?keyword={quote(kw)}&limit=6",
+                f"/v2/providers/affiliate_open_api/apis/openapi/v1/products/search?keyword={quote(kw)}&limit=10",
                 access, secret)
             rows = (data.get("data") or {}).get("productData") or []
+            must = _re.compile(cfg["must"]); no = _re.compile(cfg["no"]) if cfg.get("no") else None
             items[key] = [{"name": r.get("productName", ""), "price": r.get("productPrice"),
                            "image": r.get("productImage", ""), "url": r.get("productUrl", "")}
-                          for r in rows if r.get("productUrl")]
+                          for r in rows if r.get("productUrl") and must.search(r.get("productName", ""))
+                          and not (no and no.search(r.get("productName", "")))][:6]
             ok += 1
         except Exception as exc:
             print(f"쿠팡 {kw} 실패: {exc}", file=sys.stderr)
