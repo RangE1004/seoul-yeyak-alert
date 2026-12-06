@@ -2,25 +2,50 @@ name: collect
 
 on:
   schedule:
-    - cron: "*/10 * * * *"   # 10분마다 (GitHub 사정으로 몇 분 늦어질 수 있음)
-  workflow_dispatch: {}       # 수동 실행 버튼
+    # 15분마다, 정각(:00)을 피해서 (GitHub가 붐비는 시간대라 지연·누락이 잦음)
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch: {}     # 수동 실행 버튼
+  push:                     # 화면 파일을 고치면 바로 다시 배포
+    branches: [main]
+    paths: ["docs/**", "collector.py", "subscriptions.json"]
 
-permissions:
-  contents: write
+# 기본 권한은 모두 끔. 필요한 권한만 아래 job 에서 켠다.
+permissions: {}
 
 concurrency:
-  group: collect
+  group: collect-pages
   cancel-in-progress: false
 
 jobs:
   collect:
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    permissions:
+      contents: read      # 코드 읽기만 (저장소에 더 이상 커밋하지 않음)
+      pages: write        # GitHub Pages 배포
+      id-token: write     # Pages 배포 인증
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      # 지난 상태(state/sent)와 상품 목록은 커밋 대신 캐시에 보관
+      - name: 지난 상태 불러오기
+        uses: actions/cache@v4
+        with:
+          path: |
+            data
+            docs/products.json
+          key: state-${{ github.run_id }}
+          restore-keys: state-
+
       - name: 수집 및 알림
         env:
           SEOUL_API_KEY: ${{ secrets.SEOUL_API_KEY }}
@@ -28,10 +53,12 @@ jobs:
           COUPANG_ACCESS_KEY: ${{ secrets.COUPANG_ACCESS_KEY }}
           COUPANG_SECRET_KEY: ${{ secrets.COUPANG_SECRET_KEY }}
         run: python collector.py
-      - name: 상태 저장
-        run: |
-          git config user.name "yeyak-bot"
-          git config user.email "yeyak-bot@users.noreply.github.com"
-          git add data docs/data.json docs/products.json 2>/dev/null || git add data docs/data.json
-          git diff --cached --quiet || git commit -m "update $(date -u +%Y-%m-%dT%H:%M)"
-          git push
+
+      - name: 사이트 파일 묶기
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - name: 사이트 배포
+        id: deploy
+        uses: actions/deploy-pages@v4
