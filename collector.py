@@ -225,6 +225,11 @@ def build_site_data(curr: dict[str, dict], now: datetime) -> dict:
 # ---------------------------------------------------------------- 쿠팡 파트너스
 
 PRODUCTS_PATH = ROOT / "docs" / "products.json"
+# 활동별 가격 상한(원): 너무 비싼 상품은 추천하지 않음
+PRICE_CAP = {"camp": 50000, "petcamp": 50000, "bbq": 40000, "yoga": 30000, "swim": 30000,
+             "tennis": 40000, "soccer": 60000, "golf": 100000, "pingpong": 50000, "badminton": 50000,
+             "basket": 40000, "dance": 50000, "art": 30000, "craft": 20000, "birding": 60000, "star": 150000}
+
 # 사이트 활동 → 쿠팡 검색어 + 상품명 필수 단어(엉뚱한 상품 걸러내기)
 GEAR = {
     "camp":      {"kw": "캠핑용품",       "must": r"캠핑|텐트|타프|랜턴|침낭|에어매트|자충매트|코펠|아이스박스|그늘막|버너", "no": r"요가|필라테스|등반|클라이밍|수영"},
@@ -280,10 +285,20 @@ def update_products(now: datetime) -> None:
                 access, secret)
             rows = (data.get("data") or {}).get("productData") or []
             must = _re.compile(cfg["must"]); no = _re.compile(cfg["no"]) if cfg.get("no") else None
-            items[key] = [{"name": r.get("productName", ""), "price": r.get("productPrice"),
-                           "image": r.get("productImage", ""), "url": r.get("productUrl", "")}
-                          for r in rows if r.get("productUrl") and must.search(r.get("productName", ""))
-                          and not (no and no.search(r.get("productName", "")))][:6]
+            cap = PRICE_CAP.get(key, 50000)
+            picked = []
+            for i, r in enumerate(rows):
+                name, price = r.get("productName", ""), r.get("productPrice") or 0
+                if not r.get("productUrl") or not must.search(name) or (no and no.search(name)):
+                    continue
+                if not price or price > cap:  # 비싼 상품 제외
+                    continue
+                picked.append({"name": name, "price": price, "image": r.get("productImage", ""),
+                               "url": r.get("productUrl", ""), "rank": r.get("rank", i + 1),
+                               "rocket": bool(r.get("isRocket"))})
+            # 쿠팡 검색 순위순, 같은 순위대면 로켓배송(검증된 판매처) 먼저
+            picked.sort(key=lambda x: (not x["rocket"], x["rank"]))
+            items[key] = picked[:6]
             ok += 1
         except Exception as exc:
             print(f"쿠팡 {kw} 실패: {exc}", file=sys.stderr)
