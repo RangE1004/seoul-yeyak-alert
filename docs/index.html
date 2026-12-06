@@ -60,6 +60,11 @@ main{max-width:1080px;margin:0 auto;padding:18px}
 .hero-side{background:rgba(255,255,255,.1);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
 .stat{display:flex;justify-content:space-between;align-items:baseline}
 .stat b{font-size:22px}
+.hero .info{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.hero .info span{background:rgba(255,255,255,.14);border-radius:10px;padding:7px 11px;font-size:14px;font-weight:600}
+.hero .reset{background:none;border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:12px;padding:9px;font-weight:700;cursor:pointer}
+.hero.flash{animation:flash .5s}
+@keyframes flash{0%{transform:scale(.985);opacity:.7}100%{transform:none;opacity:1}}
 .hero .go{margin-top:auto;display:block;text-align:center;background:#fff;color:#0f3d8c;text-decoration:none;font-weight:800;border-radius:12px;padding:11px}
 
 /* 칩 */
@@ -107,7 +112,9 @@ main{max-width:1080px;margin:0 auto;padding:18px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
 
 /* 카드 */
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+.card{cursor:pointer;transition:transform .15s, box-shadow .15s;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+.card:hover{transform:translateY(-2px)}
+.card.picked{outline:3px solid var(--brand2);outline-offset:-1px}
 .card-top{padding:18px 20px 14px;border-left:4px solid var(--c,var(--etc))}
 .meta-row{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--c,var(--etc));margin-bottom:6px}
 .meta-row .area{color:var(--faint);font-weight:600}
@@ -231,8 +238,9 @@ const catOf = it => {
   return "etc";
 };
 const CAT = Object.fromEntries(CATS.map(c=>[c.k,c]));
-const st = { view:"home", cat:"all", month:null, sel:null, open:{}, wait:false, lim:{}, area:"" };
+const st = { view:"home", cat:"all", month:null, sel:null, open:{}, wait:false, lim:{}, area:"", heroKey:null };
 const PAGE = 24;
+const GMAP = {};
 
 // 테마
 const saved = (()=>{try{return localStorage.getItem("theme")}catch(e){return null}})();
@@ -296,7 +304,8 @@ function card(g){
      ${g.items.length>LIM && !opened ? `<button class="more" data-more="${esc(g.key)}">${g.items.length}개 모두 보기 ▾</button>`:""}</div>`;
   const timeTxt = g.ph==="wait" ? `<b>${md(g.begin)} ${hm(g.begin)}</b> 접수 시작 · ${md(g.end)}까지`
                 : `접수 <b>${md(g.end)} ${hm(g.end)}</b>까지`;
-  return `<article class="card" style="--c:${c.c}">
+  GMAP[g.key] = g;
+  return `<article class="card ${st.heroKey===g.key?"picked":""}" data-gkey="${esc(g.key)}" style="--c:${c.c}" title="눌러서 위에 크게 보기">
     <div class="card-top">
       <div class="meta-row">${c.e} ${c.n}<span class="area">· ${esc(g.area)}</span>${badge(g)}</div>
       <h4>${esc(title)}${single?"":` <span class="optcnt">${g.items.length}개 항목</span>`}</h4>
@@ -308,31 +317,51 @@ function card(g){
   </article>`;
 }
 
-// 히어로: 가장 가까운 오픈
+// 히어로: 기본은 가장 가까운 캠핑장 오픈, 카드를 누르면 그 카드
 let timer;
-function renderHero(){
+function heroTitle(g){ return g.items.length>1 ? `${g.place} <small style="opacity:.75;font-size:.7em">${g.items.length}개 항목</small>` : esc(g.items[0].name); }
+function renderHero(flash){
   const now = new Date();
   const fut = groups(D.items.filter(it=>toD(it.rcptBegin)>now));
-  const camp = fut.find(g=>g.cat==="camp");
-  const next = camp || fut[0];
   const weekN = fut.filter(g=>diffDays(dayKey(g.begin))<=7).length;
   const openN = groups(D.items.filter(it=>phase(it)==="open")).length;
-  if (!next){ $("#hero").innerHTML=""; return; }
-  const title = next.items.length>1 ? `${next.place} ${next.items.length}개 옵션` : next.items[0].name;
-  $("#hero").innerHTML = `<div class="hero">
-    <div><div class="lbl">${camp?"⛺ 다음 캠핑장 오픈":"🔔 다음 접수 오픈"}</div>
-      <h2>${esc(title)}</h2>
-      <div class="when">${dayTitle(dayKey(next.begin))} ${hm(next.begin)} 접수 시작</div>
-      <div class="count" id="cd"></div></div>
+  const picked = st.heroKey && GMAP[st.heroKey];
+  const camp = fut.find(g=>g.cat==="camp");
+  const g = picked || camp || fut[0];
+  if (!g){ $("#hero").innerHTML=""; return; }
+  const c = CAT[g.cat], ph = g.ph;
+  let lbl, body;
+  if (ph==="wait"){
+    lbl = picked ? `${c.e} ${c.n} · 접수 오픈까지` : (camp?"⛺ 다음 캠핑장 오픈":"🔔 다음 접수 오픈");
+    body = `<div class="when">${dayTitle(dayKey(g.begin))} ${hm(g.begin)} 접수 시작 · ${esc(g.area)}</div><div class="count" id="cd"></div>`;
+  } else {
+    lbl = ph==="open" ? `${c.e} ${c.n} · ✅ 지금 신청할 수 있어요` : `${c.e} ${c.n} · ⏸ ${esc(g.status)}`;
+    const pay = g.items[0].pay || "";
+    body = `<div class="when">📍 ${esc(g.place)} · ${esc(g.area)}</div>
+      <div class="info">
+        <span>🕘 ${ph==="open"?`접수 ${md(g.end)} ${hm(g.end)}까지`:`접수 ${md(g.begin)}~${md(g.end)}`}</span>
+        <span>📅 이용 ${md(g.useB)}~${md(g.useE)}</span>
+        ${pay?`<span>💳 ${esc(pay)}</span>`:""}
+        ${g.items.length>1?`<span>🧩 ${g.items.length}개 항목</span>`:""}
+      </div>`;
+  }
+  const url = g.items.length===1 ? g.items[0].url : g.url;
+  $("#hero").innerHTML = `<div class="hero ${flash?"flash":""}">
+    <div><div class="lbl">${lbl}</div><h2>${heroTitle(g)}</h2>${body}</div>
     <div class="hero-side">
       <div class="stat"><span>7일 안에 열리는 곳</span><b>${weekN}</b></div>
       <div class="stat"><span>지금 신청할 수 있는 곳</span><b>${openN}</b></div>
-      <a class="go" href="${esc(next.items[0].url)}" target="_blank" rel="noopener">예약 페이지 미리 보기</a>
+      <a class="go" href="${esc(url)}" target="_blank" rel="noopener">${ph==="open"?"지금 예약하러 가기":"예약 페이지 미리 보기"}</a>
+      ${picked?`<button class="reset" id="heroReset">↺ 다음 캠핑장 오픈 보기</button>`:""}
     </div></div>`;
-  const target = toD(next.begin);
-  const tick = () => { const s=Math.max(0,(target-new Date())/1000); const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60);
-    const el=$("#cd"); if(el) el.innerHTML=[[d,"일"],[h,"시간"],[m,"분"],[x,"초"]].map(([v,l])=>`<div><b>${String(v).padStart(2,"0")}</b><span>${l}</span></div>`).join(""); };
-  clearInterval(timer); tick(); timer=setInterval(tick,1000);
+  clearInterval(timer);
+  if (ph==="wait"){
+    const target = toD(g.begin);
+    const tick = () => { const s=Math.max(0,(target-new Date())/1000); const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60);
+      const el=$("#cd"); if(el) el.innerHTML=[[d,"일"],[h,"시간"],[m,"분"],[x,"초"]].map(([v,l])=>`<div><b>${String(v).padStart(2,"0")}</b><span>${l}</span></div>`).join(""); };
+    tick(); timer=setInterval(tick,1000);
+  }
+  const r = $("#heroReset"); if (r) r.onclick = () => { st.heroKey=null; renderHero(true); render(); };
 }
 
 function baseFiltered(){
@@ -421,6 +450,12 @@ function render(){
     v.querySelectorAll(".c[data-day]").forEach(c=>c.onclick=()=>{if(c.dataset.day){st.sel=c.dataset.day;render();}});
   }
   v.querySelectorAll("[data-more]").forEach(b=>b.onclick=()=>{st.open[b.dataset.more]=1;render();});
+  v.querySelectorAll(".card[data-gkey]").forEach(el=>el.onclick=ev=>{
+    if (ev.target.closest("a,button")) return;
+    st.heroKey = el.dataset.gkey;
+    if (st.view!=="home"){ st.view="home"; document.querySelectorAll("#nav button,#tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.v==="home")); }
+    renderHero(true); render(); scrollTo({top:0,behavior:"smooth"});
+  });
   v.querySelectorAll("[data-lim]").forEach(b=>b.onclick=()=>{const k=b.dataset.lim; st.lim[k]=(st.lim[k]||PAGE)+PAGE; render();});
 }
 
