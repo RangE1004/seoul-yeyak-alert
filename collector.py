@@ -239,6 +239,7 @@ def build_site_data(curr: dict[str, dict], now: datetime) -> dict:
             "url": item["SVCURL"], "rcptBegin": item["RCPTBGNDT"][:16],
             "rcptEnd": item["RCPTENDDT"][:16], "useBegin": item["SVCOPNBGNDT"][:10],
             "useEnd": item["SVCOPNENDDT"][:10],
+            "tgt": item.get("USETGTINFO", "")[:80],
         })
     items.sort(key=lambda x: x["rcptBegin"])
     return {"updatedAt": now.strftime("%Y-%m-%d %H:%M"), "count": len(items), "items": items}
