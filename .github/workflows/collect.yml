@@ -47,6 +47,7 @@ jobs:
           restore-keys: state-
 
       - name: 수집 및 알림
+        id: collect
         env:
           SEOUL_API_KEY: ${{ secrets.SEOUL_API_KEY }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
@@ -55,6 +56,7 @@ jobs:
         run: python collector.py
 
       - name: 사이트 파일 묶기
+        if: steps.collect.outputs.skip != 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: docs
@@ -62,6 +64,7 @@ jobs:
       # GitHub 쪽 일시 오류(아티팩트 조회 실패 등)로 배포가 가끔 실패해서 한 번 더 시도
       - name: 사이트 배포
         id: deploy
+        if: steps.collect.outputs.skip != 'true'
         continue-on-error: true
         uses: actions/deploy-pages@v4
 
