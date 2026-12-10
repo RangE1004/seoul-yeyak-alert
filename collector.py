@@ -525,6 +525,11 @@ def main() -> int:
     save_json(ROOT / "docs" / "events.json", update_events(events, now))
     save_json(ROOT / "docs" / "patterns.json", update_patterns(curr))
     write_feeds(curr, now)
+    try:
+        from seo_pages import write_seo
+        print(f"검색용 페이지 {len(write_seo(curr, now, ROOT / 'docs'))}개 생성")
+    except Exception as exc:  # 검색용 페이지 실패가 수집·배포를 막지 않도록
+        print(f"검색용 페이지 건너뜀: {mask(exc)}", file=sys.stderr)
     save_json(ROOT / "docs" / "meta.json", {"updatedAt": now.strftime("%Y-%m-%d %H:%M"), "count": len(curr)})
     try:
         update_products(now)
