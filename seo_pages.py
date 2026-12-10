@@ -167,8 +167,15 @@ def _where(g: dict) -> str:
 
 def _static_block(all_items: list[dict], now: datetime, pages, gus) -> str:
     o, w = build_groups(all_items, now)
-    soon = [g for g in w if g["begin"] <= now + timedelta(days=7)][:15]
-    urgent = [g for g in o if g["end"] <= now + timedelta(days=2)][:10]
+    def uniq(lst, key):
+        seen, out = set(), []
+        for g in lst:
+            k = (g["place"], key(g))
+            if k not in seen:
+                seen.add(k); out.append(g)
+        return out
+    soon = uniq([g for g in w if g["begin"] <= now + timedelta(days=7)], lambda g: g["begin"])[:15]
+    urgent = uniq([g for g in o if g["end"] <= now + timedelta(days=2)], lambda g: g["end"].date())[:10]
     parts = [f'<section class="static-sched" aria-labelledby="ssh"><h2 id="ssh">이번 주 서울 공공시설 예약 오픈 일정</h2>'
              f'<p class="upd">{kdate(now)} 기준</p>']
     if soon:
@@ -193,7 +200,7 @@ def write_seo(curr: dict[str, dict], now: datetime, docs: Path) -> list[str]:
     for slug, name, h1, app_cat, fn in TOPICS:
         sel = [it for it in items if fn(it)]
         o, w = build_groups(sel, now)
-        if len(o) + len(w) >= MIN_GROUPS:
+        if len(o) + len(w) >= (1 if slug == "camping" else MIN_GROUPS):
             built_topics.append((slug, name, h1, app_cat, o, w))
     built_gus = []
     for gu, slug in GU.items():
