@@ -451,6 +451,22 @@ def write_feeds(curr: dict[str, dict], now: datetime) -> None:
 
 # ---------------------------------------------------------------- 실행
 
+FAIL_PATH = ROOT / "data" / "fail_count.json"
+FAIL_ALERT_AFTER = 4  # 연속 실패가 이 횟수(약 1시간)를 넘을 때만 실패로 알림
+
+
+def skip_run(reason: str) -> int:
+    """서울시 API 일시 장애 등: 이번 회차는 배포 없이 넘기고, 오래 이어질 때만 실패로 표시."""
+    fails = load_json(FAIL_PATH, {"count": 0}).get("count", 0) + 1
+    save_json(FAIL_PATH, {"count": fails})
+    print(f"이번 실행 건너뜀 ({fails}회 연속): {reason}", file=sys.stderr)
+    out = os.environ.get("GITHUB_OUTPUT")
+    if out:
+        with open(out, "a", encoding="utf-8") as fh:
+            fh.write("skip=true\n")
+    return 1 if fails >= FAIL_ALERT_AFTER else 0
+
+
 def main() -> int:
     now = datetime.now(KST)
     subs_cfg = load_json(SUBS_PATH, {"remind_hours": [24, 1], "subscriptions": []})
@@ -458,12 +474,14 @@ def main() -> int:
     sent = load_json(SENT_PATH, {})
     first_run = not prev
 
-    rows = fetch_all()
+    try:
+        rows = fetch_all()
+    except Exception as exc:
+        return skip_run(mask(exc))
     curr = {r["SVCID"]: normalize(r) for r in rows if r.get("SVCID")}
     if prev and len(prev) >= 50 and len(curr) < 0.8 * len(prev):
         # 일부만 받아졌을 가능성: 저장·알림 없이 중단해서 대량 오알림을 막는다
-        print(f"수집량 급감({len(prev)} → {len(curr)}건). 이번 실행은 건너뜀", file=sys.stderr)
-        return 1
+        return skip_run(f"수집량 급감({len(prev)} → {len(curr)}건)")
     if len(prev) < 50 <= len(curr):  # 샘플 키 → 실제 키로 바뀐 경우
         first_run = True
     print(f"[{now:%Y-%m-%d %H:%M}] 서비스 {len(curr)}건 수집 (첫 실행: {first_run})")
@@ -499,6 +517,7 @@ def main() -> int:
     cutoff = (now - timedelta(days=30)).isoformat()
     sent = {k: v for k, v in sent.items() if v >= cutoff}
 
+    save_json(FAIL_PATH, {"count": 0})
     save_json(STATE_PATH, curr)
     save_json(SENT_PATH, sent)
     save_json(SITE_DATA_PATH, build_site_data(curr, now))
