@@ -96,14 +96,9 @@ main{max-width:1080px;margin:0 auto;padding:18px}
 @media (hover:none){.chip-arrow{display:none!important}}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);padding:10px 16px;border-radius:999px;cursor:pointer;font-weight:700;font-size:15px;display:flex;gap:6px;align-items:center}
-.ages-wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-4px 0 12px}
-.ages{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;max-width:100%}
-.ages::-webkit-scrollbar{display:none}
-.age{flex:0 0 auto;border:1px solid var(--line);background:var(--surface2);color:var(--sub);padding:7px 12px;border-radius:10px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
-.age small{color:var(--faint);font-weight:600;margin-left:2px}
-.age.on{background:var(--brand2);border-color:var(--brand2);color:#fff}
-.age.on small{color:#dbe7ff}
-.age-note{font-size:13px;color:var(--faint)}
+.age-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.age-grid .area-opt{font-size:16px;padding:14px 10px}
+.age-help{margin:12px 2px 0;font-size:13px;color:var(--faint);line-height:1.5}
 .chip .dot{width:8px;height:8px;border-radius:50%}
 .chip .cnt{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;font-weight:700}
 .chip .cnt i{width:8px;height:8px;border-radius:50%;display:inline-block}
@@ -227,6 +222,12 @@ main{max-width:1080px;margin:0 auto;padding:18px}
 .ibtn:hover{border-color:var(--brand2)} .ibtn.on{color:#f59e0b;border-color:#f59e0b;background:color-mix(in srgb,#f59e0b 10%,var(--surface))}
 .b-reopen{color:#fff;background:#7c3aed;margin-left:auto}
 .b-reopen + .badge{margin-left:6px}
+.static-sched{max-width:1100px;margin:36px auto 0;padding:0 20px;color:var(--sub)}
+.static-sched h2{font-size:18px;margin:0 0 4px;color:var(--ink)} .static-sched h3{font-size:15px;margin:14px 0 4px;color:var(--ink)}
+.static-sched .upd{font-size:13px;color:var(--faint);margin:0 0 8px}
+.static-sched ul{margin:0;padding-left:18px;font-size:14px;line-height:1.75}
+.static-sched b{color:var(--ink)} .static-sched .links{font-size:14px;line-height:1.9;margin:10px 0 0}
+.static-sched .links a{color:var(--brand2);text-decoration:none}
 .faq{max-width:1100px;margin:36px auto 0;padding:0 20px}
 .faq h2{font-size:18px;margin:0 0 10px}
 .faq details{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:8px}
@@ -303,7 +304,9 @@ footer{max-width:1080px;margin:30px auto 0;padding:0 18px;color:var(--sub);font-
   .cal .nm{display:none} .cal .dots{display:flex} .cal .c{min-height:0;aspect-ratio:1/1}
   .sheet-bg{align-items:flex-end;padding:0}
   .sheet{border-radius:22px 22px 0 0;max-height:80vh;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
-  .area-btn{padding:0 12px}
+  .area-btn{padding:0 10px;font-size:14px;gap:4px}
+  .area-btn b{display:none}
+  #areaLbl{max-width:4.5em;overflow:hidden;text-overflow:ellipsis}
   .cal{gap:4px} .cal .c{border-radius:9px;padding:4px} .cal-wrap{padding:12px}
   main{padding:14px}
 }
@@ -330,17 +333,18 @@ footer{max-width:1080px;margin:30px auto 0;padding:0 18px;color:var(--sub);font-
   <div class="search">
     <input id="q" placeholder="시설·장소 검색" aria-label="검색">
     <button class="area-btn" id="areaBtn" aria-haspopup="dialog">📍 <span id="areaLbl">전체 지역</span> <b>▾</b></button>
+    <button class="area-btn" id="ageBtn" aria-haspopup="dialog">👤 <span id="ageLbl">연령</span> <b>▾</b></button>
   </div>
   <div class="chips-wrap" id="chipsWrap">
     <button class="chip-arrow left" id="chipL" aria-label="왼쪽으로">‹</button>
     <div class="chips" id="chips"></div>
     <button class="chip-arrow right" id="chipR" aria-label="오른쪽으로">›</button>
   </div>
-  <div class="ages-wrap"><div class="ages" id="ages" role="group" aria-label="나이대"></div><span class="age-note" id="ageNote"></span></div>
   <label class="toggle" id="toggleWrap"><input type="checkbox" id="showWait"><span class="sw"></span>
     <span>예정·대기 중인 내용 보기 <small>(접수 예정, 마감, 일시중지 등)</small></span></label>
   <div id="view"></div>
 </main>
+<!--STATIC:BEGIN--><!--STATIC:END-->
 <section class="faq" aria-labelledby="faqh"><h2 id="faqh">자주 묻는 질문</h2><details><summary>서울 캠핑장 예약은 언제 열리나요?</summary><p>난지캠핑장 등 서울시 캠핑장은 대부분 매월 정해진 날 오후에 다음 기간 예약이 열려요. 예약알림 서울에서 다음 오픈까지 남은 시간을 초 단위로 확인할 수 있어요.</p></details><details><summary>테니스장·풋살장 같은 체육시설 예약 시간도 볼 수 있나요?</summary><p>네. 서울시 공공서비스예약에 올라온 테니스장, 풋살장, 축구장, 수영장 등 체육시설의 접수 시작·마감 시간을 지역별로 모아 보여드려요.</p></details><details><summary>문화센터 강좌(요가, 필라테스 등) 신청 일정도 있나요?</summary><p>서울시 공공 문화센터·구민회관 강좌 중 접수 중이거나 곧 열리는 강좌를 문화센터 탭에서 모아 볼 수 있어요.</p></details><details><summary>알림은 어떻게 받나요?</summary><p>원하는 시설의 📅 버튼을 누르면 휴대폰 기본 캘린더나 구글 캘린더에 오픈 10분 전 알림이 추가돼요. 앱 설치나 회원가입은 필요 없어요.</p></details><details><summary>예약도 여기서 하나요?</summary><p>아니요. 예약은 서울시 공공서비스예약 사이트에서 진행돼요. 이 사이트는 서울시가 개방한 공공데이터로 일정을 보기 쉽게 정리한 민간 서비스예요.</p></details></section>
 <footer><div id="disclose"></div>
   <p>본 서비스는 서울특별시가 <b>공공누리 제1유형</b>으로 개방한 「서울시 공공서비스예약 정보」를 이용했으며, 해당 저작물은 서울 열린데이터광장(data.seoul.go.kr)에서 받을 수 있습니다. · <span id="upd"></span> 기준</p>
@@ -352,6 +356,14 @@ footer{max-width:1080px;margin:30px auto 0;padding:0 18px;color:var(--sub);font-
   <div class="sheet" role="dialog" aria-label="지역 선택">
     <div class="sheet-h"><b>지역 선택</b><button class="icon-btn" id="sheetClose" aria-label="닫기">✕</button></div>
     <div class="area-grid" id="areaGrid"></div>
+  </div>
+</div>
+
+<div class="sheet-bg" id="ageBg" hidden>
+  <div class="sheet" role="dialog" aria-label="연령 선택">
+    <div class="sheet-h"><b>누가 이용하나요?</b><button class="icon-btn" id="ageClose" aria-label="닫기">✕</button></div>
+    <div class="age-grid" id="ageGrid"></div>
+    <p class="age-help">서울시 데이터의 '이용 대상'을 기준으로 골라요. 청년·성인·어르신은 누구나 이용할 수 있는 곳도 함께 보여줘요.</p>
   </div>
 </div>
 
@@ -425,13 +437,13 @@ const isLesson = it => LESSON.test(it.name) && !RENTAL.test(it.name) && !ROOM.te
 const CAT = Object.fromEntries(CATS.map(c=>[c.k,c]));
 // 이용대상(USETGTINFO) 기준 나이대 필터
 const AGES = [
-  {k:"",       n:"전체 연령"},
-  {k:"kid",    n:"👶 유아·어린이", re:/유아|어린이|아동|미취학|초등|키즈|영유아|유치원|아이랑|아이와|아이들|[0-9]세\s*~\s*1[0-3]세|20[12][0-9]년생/},
-  {k:"teen",   n:"🧒 청소년",     re:/청소년|중학|고등|중,\s*고|중·고|중고생|1[3-8]세/},
-  {k:"youth",  n:"🧑 청년",       re:/청년|대학생|19\s*~\s*3[0-9]|만\s*19/},
-  {k:"adult",  n:"🙋 성인",       re:/성인|일반|누구나|직장인|18세\s*이상/},
-  {k:"senior", n:"👵 어르신",     re:/어르신|노인|시니어|6[05]세|중장년|경로|실버/},
-  {k:"family", n:"👨‍👩‍👧 가족",   re:/가족|부모|자녀|엄마|아빠|보호자\s*동반/},
+  {k:"",       n:"전체 연령", s:"연령", d:"모든 대상"},
+  {k:"kid",    n:"👶 유아·어린이", s:"어린이", d:"키즈카페·어린이 체험", re:/유아|어린이|아동|미취학|초등|키즈|영유아|유치원|아이랑|아이와|아이들|[0-9]세\s*~\s*1[0-3]세|20[12][0-9]년생/},
+  {k:"teen",   n:"🧒 청소년", s:"청소년", d:"중·고등학생",     re:/청소년|중학|고등|중,\s*고|중·고|중고생|1[3-8]세/},
+  {k:"youth",  n:"🧑 청년", s:"청년", d:"만 19~39세",       re:/청년|대학생|19\s*~\s*3[0-9]|만\s*19/},
+  {k:"adult",  n:"🙋 성인", s:"성인", d:"일반 성인",       re:/성인|일반|누구나|직장인|18세\s*이상/},
+  {k:"senior", n:"👵 어르신", s:"어르신", d:"65세 이상·시니어",     re:/어르신|노인|시니어|6[05]세|중장년|경로|실버/},
+  {k:"family", n:"👨‍👩‍👧 가족", s:"가족", d:"가족·보호자 동반",   re:/가족|부모|자녀|엄마|아빠|보호자\s*동반/},
 ];
 const AGE = Object.fromEntries(AGES.map(a=>[a.k,a]));
 // 누구나 이용 가능: 대상이 비어 있거나 '제한없음'으로 시작하고, 이름에 아이 전용 표시가 없는 경우
@@ -761,13 +773,17 @@ function baseFiltered(){
   return D.items.filter(it => (!area||it.area===area) && ageOk(it) && (!q||(it.name+it.place).includes(q)));
 }
 function renderAges(){
+  const a = AGE[st.age] || AGES[0];
+  $("#ageLbl").textContent = st.age ? a.s : "연령";
+  $("#ageBtn").classList.toggle("on", !!st.age);
+}
+function openAge(){
   const base = D.items.filter(it => (!st.area||it.area===st.area));
-  $("#ages").innerHTML = AGES.map(a=>{
-    const n = a.k ? groups(base.filter(it=>ageOk(it,a.k) && phase(it)==="open")).length : null;
-    return `<button class="age ${st.age===a.k?"on":""}" data-age="${a.k}">${a.n}${n!==null?` <small>${n}</small>`:""}</button>`;
+  $("#ageGrid").innerHTML = AGES.map(a=>{
+    const n = groups(base.filter(it=>ageOk(it,a.k) && phase(it)==="open")).length;
+    return `<button class="area-opt ${st.age===a.k?"on":""} ${a.k?"":"all"}" data-age="${a.k}"><span>${a.n}</span><small>${a.d} · 지금 ${n}곳</small></button>`;
   }).join("");
-  const a = AGE[st.age];
-  $("#ageNote").textContent = (st.age==="adult"||st.age==="youth"||st.age==="senior") ? "누구나 이용할 수 있는 곳도 함께 보여줘요" : (st.age ? "이용 대상에 해당 연령이 적힌 곳만 보여줘요" : "");
+  $("#ageBg").hidden = false;
 }
 function renderChips(){
   const base = baseFiltered();
@@ -889,7 +905,6 @@ function renderCal(){
 
 function render(){
   renderChips(); renderAges();
-  document.querySelector(".ages-wrap").style.display = st.view==="fav" ? "none" : "";
   const v=$("#view");
   v.innerHTML = st.view==="home"?renderHome():st.view==="class"?renderClass():st.view==="fav"?renderFav():renderCal();
   $("#chipsWrap").style.display = (st.view==="class"||st.view==="fav")?"none":"";
@@ -956,7 +971,11 @@ document.addEventListener("keydown", e => { if (e.key==="Escape") $("#gearBg").h
   window.__chipEdge = edge;
 })();
 $("#chips").onclick = e => { const b=e.target.closest("[data-cat]"); if(b){st.cat=b.dataset.cat;st.lim={};st.sub={};render();} };
-$("#ages").onclick = e => { const b=e.target.closest("[data-age]"); if(!b) return; st.age = st.age===b.dataset.age ? "" : b.dataset.age; st.lim={}; st.sub={}; try{localStorage.setItem("yeyak_age",st.age)}catch(_){}; render(); };
+$("#ageBtn").onclick = openAge;
+$("#ageClose").onclick = () => { $("#ageBg").hidden = true; };
+$("#ageBg").onclick = e => { if (e.target.id==="ageBg") $("#ageBg").hidden = true; };
+$("#ageGrid").onclick = e => { const b=e.target.closest("[data-age]"); if(!b) return; st.age = b.dataset.age; st.lim={}; st.sub={};
+  try{localStorage.setItem("yeyak_age",st.age)}catch(_){}; $("#ageBg").hidden = true; render(); };
 $("#showWait").addEventListener("change",e=>{st.wait=e.target.checked; st.lim={}; render();});
 let qT; $("#q").addEventListener("input",()=>{ clearTimeout(qT); qT=setTimeout(()=>{st.lim={};render();},150); });
 
@@ -972,7 +991,7 @@ const closeSheet = () => { $("#sheetBg").hidden = true; };
 $("#areaBtn").onclick = openSheet;
 $("#sheetClose").onclick = closeSheet;
 $("#sheetBg").onclick = e => { if (e.target.id==="sheetBg") closeSheet(); };
-document.addEventListener("keydown", e => { if (e.key==="Escape") closeSheet(); });
+document.addEventListener("keydown", e => { if (e.key==="Escape") { closeSheet(); $("#ageBg").hidden = true; } });
 $("#areaGrid").onclick = e => { const b=e.target.closest("[data-area]"); if(!b) return;
   st.area = b.dataset.area; st.lim={};
   $("#areaLbl").textContent = st.area || "전체 지역"; $("#areaBtn").classList.toggle("on", !!st.area);
