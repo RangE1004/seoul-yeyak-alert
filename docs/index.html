@@ -309,6 +309,51 @@ footer{max-width:1080px;margin:30px auto 0;padding:0 18px;color:var(--sub);font-
   #areaLbl{max-width:4.5em;overflow:hidden;text-overflow:ellipsis}
   .cal{gap:4px} .cal .c{border-radius:9px;padding:4px} .cal-wrap{padding:12px}
   main{padding:14px}
+  /* ---- 폰 가독성 (데스크톱에는 영향 없음) ---- */
+  .m-hide{display:none}
+  .notice{font-size:13px;padding:6px 12px}
+  .intro{margin:0 2px 10px;gap:6px 8px}
+  .intro h1{font-size:18px;line-height:1.35}
+  .intro-sub{font-size:13px}
+  .hero{padding:16px 16px 14px;gap:12px;border-radius:18px;margin-bottom:14px}
+  .hero h2{font-size:19px;margin:4px 0 2px}
+  .hero .when{font-size:14px}
+  .count{gap:6px;margin-top:10px}
+  .count div{min-width:0;flex:1;padding:6px 4px;border-radius:10px}
+  .count b{font-size:20px}
+  .count span{font-size:12px}
+  .hero-side{background:none;padding:0;gap:8px}
+  .hero-side .stat{display:none}
+  .hero .go{padding:12px;font-size:16px}
+  .hero .info{margin-top:10px;gap:6px}
+  .hero .info span{font-size:13px;padding:6px 9px}
+  .search{flex-wrap:wrap;gap:8px}
+  .search input{flex:1 1 100%;font-size:16px;padding:12px 14px 12px 40px}
+  .area-btn{flex:1 1 0;justify-content:center;height:44px;font-size:15px}
+  #areaLbl{max-width:none}
+  .chip{padding:8px 13px;font-size:14px;gap:5px}
+  .toggle small{display:none}
+  .card-top{padding:14px 16px 10px}
+  .card h4{font-size:18px;line-height:1.35}
+  .meta-row{font-size:13px;margin-bottom:4px}
+  .time{margin-top:7px;font-size:15px;gap:6px}
+  .opts{padding:10px 16px 12px;gap:6px}
+  .opt{font-size:14px;padding:7px 10px}
+  .card-foot{padding:2px 16px 14px}
+  .card-foot a{padding:12px 10px;font-size:16px}
+  .tabbar button{font-size:12px}
+  .badge-official{font-size:12px;padding:3px 8px}
+  .intro-sub{font-size:12px}
+  .row{display:grid;grid-template-columns:4px 1fr auto;grid-template-rows:auto auto;column-gap:12px;row-gap:3px;padding:12px 14px 12px 0}
+  .row .r-bar{grid-row:1/3;align-self:stretch}
+  .row .r-main{grid-column:2;min-width:0}
+  .row .r-main b{font-size:16px}
+  .row .r-main small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  .row .r-time{grid-column:2;grid-row:2;justify-self:start;font-size:14px;white-space:nowrap}
+  .row .r-arr{grid-column:3;grid-row:1/3;align-self:center}
+  .age-grid{grid-template-columns:1fr;gap:6px}
+  .age-grid .area-opt{flex-direction:row;justify-content:space-between;align-items:center;padding:13px 16px;font-size:16px;text-align:left}
+  .age-grid .area-opt small{font-size:13px;text-align:right}
 }
 </style>
 </head>
@@ -325,7 +370,7 @@ footer{max-width:1080px;margin:30px auto 0;padding:0 18px;color:var(--sub);font-
   <button class="icon-btn" id="theme" title="테마 바꾸기">🌙</button>
 </div></div>
 
-<div class="notice">서울시가 개방한 <b>공공데이터를 활용한 민간 서비스</b>예요 · 15분마다 갱신 · 예약은 서울시 공공서비스예약에서 진행돼요</div>
+<div class="notice">서울시가 개방한 <b>공공데이터를 활용한 민간 서비스</b>예요<span class="m-hide"> · 15분마다 갱신 · 예약은 서울시 공공서비스예약에서 진행돼요</span></div>
 <main>
   <div class="intro"><h1>서울시 캠핑장·체육시설·강좌, <em>예약 열리는 시간</em>을 한곳에</h1>
     <span class="badge-official">✔ 서울시 공식 데이터</span><span class="intro-sub" id="introSub"></span></div>
