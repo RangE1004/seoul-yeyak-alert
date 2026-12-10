@@ -500,7 +500,7 @@ const ageOk = (it, k=st.age) => {
   return (k==="adult" || k==="youth" || k==="senior") && anyone(it);
 };
 const st = { view:"home", cat:"all", month:null, sel:null, open:{}, wait:false, lim:{}, area:"", age:"", heroKey:null, sub:{}, exp:{}, subMore:{} };
-const PAGE = 24;
+let PAGE = 24;
 const GMAP = {};
 
 // 테마
@@ -742,7 +742,7 @@ function card(g){
   const c = CAT[g.cat];
   const title = g.items.length===1 ? g.items[0].name : `${g.place}`;
   const single = g.items.length===1;
-  const LIM = 8, opened = st.open[g.key];
+  const LIM = isMob() ? 4 : 8, opened = st.open[g.key];
   const shown = opened ? g.items : g.items.slice(0,LIM);
   const opts = single ? "" : `<div class="opts">${shown.map(it=>`<a class="opt" href="${esc(it.url)}" target="_blank" rel="noopener">${esc(shortName(it,g.place))}</a>`).join("")}
      ${g.items.length>LIM && !opened ? `<button class="more" data-more="${esc(g.key)}">${g.items.length}개 모두 보기 ▾</button>`:""}</div>`;
@@ -842,7 +842,10 @@ function renderChips(){
   if (window.__chipEdge) requestAnimationFrame(window.__chipEdge);
 }
 
-const BIG = 12, TOPN = 4, ROWPAGE = 40;
+// 폰에서는 한 번에 보여주는 양을 줄여 스크롤을 짧게 (데스크톱은 그대로)
+const isMob = () => matchMedia("(max-width:760px)").matches;
+let BIG = 12, TOPN = 4, ROWPAGE = 40;
+const sizeFor = () => { const m = isMob(); BIG = m ? 6 : 12; TOPN = m ? 3 : 4; ROWPAGE = m ? 20 : 40; PAGE = m ? 12 : 24; };
 function shortTime(g){ if (g.ph==="open"){ const n=diffDays(dayKey(g.end)); if(n===0) return "오늘 마감"; if(n===1) return "내일 마감"; return `~${kdt(g.end,1)}`; } return g.ph==="wait" ? `${kdt(g.begin,1)} 오픈` : esc(g.status); }
 function row(g){
   const c = CAT[g.cat], title = g.items.length===1 ? g.items[0].name : g.place, open = st.exp[g.key];
@@ -949,7 +952,7 @@ function renderCal(){
 }
 
 function render(){
-  renderChips(); renderAges();
+  sizeFor(); renderChips(); renderAges();
   const v=$("#view");
   v.innerHTML = st.view==="home"?renderHome():st.view==="class"?renderClass():st.view==="fav"?renderFav():renderCal();
   $("#chipsWrap").style.display = (st.view==="class"||st.view==="fav")?"none":"";
