@@ -282,7 +282,7 @@ footer p{margin:6px 0} footer a{color:var(--sub)}
 .intro{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:4px 2px 14px}
 .intro h1{margin:0;font-size:20px;font-weight:800;line-height:1.4;flex:1 1 100%;word-break:keep-all}
 .intro h1 em{font-style:normal;color:var(--brand2)}
-.badge-official{font-size:13px;font-weight:800;color:var(--open);background:color-mix(in srgb,var(--open) 12%,transparent);border-radius:999px;padding:3px 10px}
+.badge-official{font-size:13px;font-weight:700;color:var(--sub);background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
 .intro-sub{font-size:14px;color:var(--sub)}
 .empty{text-align:center;color:var(--faint);padding:50px 0}
 footer{max-width:1080px;margin:30px auto 0;padding:0 18px;color:var(--sub);font-size:13px;text-align:center;line-height:1.7}
@@ -357,6 +357,12 @@ footer{max-width:1080px;margin:30px auto 0;padding:0 18px;color:var(--sub);font-
   .age-grid .area-opt small{font-size:13px;text-align:right}
 }
 
+/* 상태 배지 글자: 옅은 배경 위에서도 4.5:1 이상 */
+.b-open{color:#166534}.b-wait,.b-soon{color:#9a3412}.b-closed{color:#475569}
+[data-theme=dark] .b-open{color:#4ade80}[data-theme=dark] .b-wait,[data-theme=dark] .b-soon{color:#fdba74}[data-theme=dark] .b-closed{color:#cbd5e1}
+/* 오래된 정보 경고 */
+.stale{background:#fef3c7;color:#78350f;border-bottom:1px solid #fcd34d;text-align:center;font-weight:700;font-size:15px;padding:10px 14px}
+[data-theme=dark] .stale{background:#422006;color:#fde68a;border-color:#78350f}
 /* 다듬기: 키보드 포커스, 휴대폰 터치 크기 */
 :focus-visible{outline:3px solid var(--brand2);outline-offset:2px;border-radius:8px}
 .card:focus-visible,.row:focus-visible{outline-offset:-3px}
@@ -389,7 +395,7 @@ footer{max-width:1080px;margin:30px auto 0;padding:0 18px;color:var(--sub);font-
 <div class="notice">서울시가 개방한 <b>공공데이터를 활용한 민간 서비스</b>예요<span class="m-hide"> · 15분마다 갱신 · 예약은 서울시 공공서비스예약에서 진행돼요</span></div>
 <main>
   <div class="intro"><h1>서울시 캠핑장·체육시설·강좌, <em>예약 열리는 시간</em>을 한곳에</h1>
-    <span class="badge-official">✔ 서울시 공공데이터 기반</span><span class="intro-sub" id="introSub"></span></div>
+    <span class="badge-official">서울시 공공데이터 활용</span><span class="intro-sub" id="introSub"></span></div>
   <section id="hero"></section>
   <div class="search">
     <input id="q" type="search" placeholder="시설·장소 검색" aria-label="시설·장소 검색">
@@ -526,6 +532,7 @@ setTheme(saved || (matchMedia("(prefers-color-scheme: dark)").matches?"dark":"li
 $("#theme").onclick = () => setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
 
 // 유틸
+const safeUrl = u => /^https?:\/\//i.test(String(u??"")) ? u : "#";
 const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toD = s => new Date(s.replace(" ","T")+":00+09:00");
 const kst = d => new Date(d.toLocaleString("en-US",{timeZone:"Asia/Seoul"}));
@@ -698,7 +705,7 @@ const topInt = () => Object.entries(loadInt()).filter(([k])=>gearList(k).length)
 
 function gearRow(k){
   return `<div class="gear-row">${gearList(k).slice(0,6).map(p=>
-    `<a href="${esc(p.url)}" target="_blank" rel="noopener sponsored" data-gear="${k}">${p.image?`<img src="${esc(p.image)}" alt="" loading="lazy">`:""}<span class="gn">${esc(p.name)}</span>${p.price?`<span class="gp">${Number(p.price).toLocaleString()}원</span>`:""}</a>`).join("")}</div>`;
+    `<a href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener sponsored" data-gear="${k}">${p.image?`<img src="${esc(p.image)}" alt="" loading="lazy">`:""}<span class="gn">${esc(p.name)}</span>${p.price?`<span class="gp">${Number(p.price).toLocaleString()}원</span>`:""}</a>`).join("")}</div>`;
 }
 // 카드마다 한 줄: 작은 사진 + 상품명 + 가격 (카드마다 다른 상품이 돌아가며 노출)
 const hashStr = s => { let h=0; for (const c of s) h=(h*31+c.charCodeAt(0))|0; return Math.abs(h); };
@@ -707,7 +714,7 @@ function adLine(g){
   if (!list.length) return "";
   const p = list[hashStr(g.key) % Math.min(3, list.length)];
   return `<div class="ad-line">
-    <a class="al-main" href="${esc(p.url)}" target="_blank" rel="noopener sponsored" data-gear="${k}">
+    <a class="al-main" href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener sponsored" data-gear="${k}">
       ${p.image?`<img src="${esc(p.image)}" alt="" loading="lazy">`:`<span class="al-noimg">🛍</span>`}
       <span class="al-txt"><span class="al-tag">광고 · 쿠팡파트너스 · ${GMAPK[k].t.replace(/^\S+\s/,"").replace(/ 추천 상품$/," 추천")}</span><span class="al-name">${esc(p.name)}</span></span>
       ${p.price?`<b class="al-price">${Number(p.price).toLocaleString()}원</b>`:""}
@@ -724,7 +731,7 @@ function openGear(k){
   bumpInt(k, 1);
   $("#gearTitle").textContent = GMAPK[k].t + " · 광고";
   $("#gearGrid").innerHTML = gearList(k).slice(0,6).map((p,i)=>
-    `<a class="gcard" href="${esc(p.url)}" target="_blank" rel="noopener sponsored" data-gear="${k}"><span class="grank">${i+1}위</span>${p.image?`<img src="${esc(p.image)}" alt="" loading="lazy">`:"<div class='noimg'>🛒</div>"}<span class="gn">${esc(p.name)}</span>${p.price?`<span class="gp">${Number(p.price).toLocaleString()}원</span>`:""}</a>`).join("");
+    `<a class="gcard" href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener sponsored" data-gear="${k}"><span class="grank">${i+1}위</span>${p.image?`<img src="${esc(p.image)}" alt="" loading="lazy">`:"<div class='noimg'>🛒</div>"}<span class="gn">${esc(p.name)}</span>${p.price?`<span class="gp">${Number(p.price).toLocaleString()}원</span>`:""}</a>`).join("");
   if (window.__PD) $("#priceNote").textContent = `가격은 판매처 사정에 따라 바뀔 수 있어요 (${window.__PD} 기준).`;
   $("#gearBg").hidden = false;
 }
@@ -760,7 +767,7 @@ function card(g){
   const single = g.items.length===1;
   const LIM = isMob() ? 4 : 8, opened = st.open[g.key];
   const shown = opened ? g.items : g.items.slice(0,LIM);
-  const opts = single ? "" : `<div class="opts">${shown.map(it=>`<a class="opt" href="${esc(it.url)}" target="_blank" rel="noopener">${esc(shortName(it,g.place))}</a>`).join("")}
+  const opts = single ? "" : `<div class="opts">${shown.map(it=>`<a class="opt" href="${esc(safeUrl(it.url))}" target="_blank" rel="noopener">${esc(shortName(it,g.place))}</a>`).join("")}
      ${g.items.length>LIM && !opened ? `<button class="more" data-more="${esc(g.key)}">${g.items.length}개 모두 보기 ▾</button>`:""}</div>`;
   const timeTxt = g.ph==="wait" ? `<b>${kdt(g.begin)}</b> 접수 시작`
                 : `<b>${kdt(g.end)}</b>까지 접수`;
@@ -774,7 +781,7 @@ function card(g){
       ${patternOf(g)?`<div class="time pattern">📈 <span>${esc(patternOf(g).text)}</span></div>`:""}
     </div>
     ${opts}
-    <div class="card-foot"><a class="pri" data-book="${esc(gearOf(g)||"")}" href="${esc(single?g.items[0].url:g.url)}" target="_blank" rel="noopener">예약 페이지 열기</a>
+    <div class="card-foot"><a class="pri" data-book="${esc(gearOf(g)||"")}" href="${esc(safeUrl(single?g.items[0].url:g.url))}" target="_blank" rel="noopener">예약 페이지 열기</a>
       <button class="ibtn ${isFav(g)?"on":""}" data-fav="${esc(g.key)}" title="관심 등록" aria-label="관심 등록">${isFav(g)?"★":"☆"}</button>
       ${g.ph!=="closed"?`<button class="ibtn" data-cal="${esc(g.key)}" title="${g.ph==="wait"?"오픈 알림":"마감 알림"}" aria-label="캘린더 알림">📅</button>`:""}
       <button class="ibtn" data-share="${esc(g.key)}" title="공유" aria-label="공유">🔗</button></div>
@@ -816,7 +823,7 @@ function renderHero(flash){
     <div class="hero-side">
       <div class="stat"><span>7일 안에 열리는 곳</span><b>${weekN}</b></div>
       <div class="stat"><span>지금 신청할 수 있는 곳</span><b>${openN}</b></div>
-      <a class="go" data-book="${esc(gearOf(g)||"")}" href="${esc(url)}" target="_blank" rel="noopener">${ph==="open"?"지금 예약하러 가기":`${esc(g.items.length>1?g.place:"")} 예약 페이지 열기`.trim()}</a>
+      <a class="go" data-book="${esc(gearOf(g)||"")}" href="${esc(safeUrl(url))}" target="_blank" rel="noopener">${ph==="open"?"지금 예약하러 가기":`${esc(g.items.length>1?g.place:"")} 예약 페이지 열기`.trim()}</a>
       ${picked?`<button class="reset" id="heroReset">↺ 다음 캠핑장 오픈 보기</button>`:""}
     </div></div>`;
   clearInterval(timer);
@@ -1062,6 +1069,14 @@ $("#areaGrid").onclick = e => { const b=e.target.closest("[data-area]"); if(!b) 
   closeSheet(); render(); };
 $("#upd").textContent = D.updatedAt;
 $("#introSub").textContent = `${D.count.toLocaleString()}개 서비스 · ${D.updatedAt} 갱신`;
+(function staleWarn(){  // 수집이 멈췄을 때 오래된 정보라는 걸 알림 (2시간 넘으면)
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(D.updatedAt||""); if (!m) return;
+  const upd = Date.UTC(+m[1], +m[2]-1, +m[3], +m[4]-9, +m[5]);   // 한국 시간 → UTC
+  const h = Math.floor((Date.now()-upd)/3600000); if (h < 2) return;
+  const el = document.createElement("div"); el.className = "stale"; el.setAttribute("role","status");
+  el.textContent = `⚠ ${h<48?h+"시간":Math.floor(h/24)+"일"} 전 정보예요. 접수 상태가 바뀌었을 수 있으니 예약 전 서울시 페이지에서 꼭 확인하세요.`;
+  const top = document.querySelector(".notice"); top ? top.after(el) : document.body.prepend(el);
+})();
 const t = kst(new Date()); st.month = new Date(t.getFullYear(), t.getMonth(), 1);
 (function deepLink(){
   const qs = new URLSearchParams(location.search);
