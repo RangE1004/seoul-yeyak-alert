@@ -453,6 +453,7 @@ def write_feeds(curr: dict[str, dict], now: datetime) -> None:
 # ---------------------------------------------------------------- 실행
 
 FAIL_PATH = ROOT / "data" / "fail_count.json"
+SHRINK_PATH = ROOT / "data" / "shrink.json"
 FAIL_ALERT_AFTER = 4  # 연속 실패가 이 횟수(약 1시간)를 넘을 때만 실패로 알림
 
 
@@ -481,8 +482,18 @@ def main() -> int:
         return skip_run(mask(exc))
     curr = {r["SVCID"]: normalize(r) for r in rows if r.get("SVCID")}
     if prev and len(prev) >= 50 and len(curr) < 0.8 * len(prev):
-        # 일부만 받아졌을 가능성: 저장·알림 없이 중단해서 대량 오알림을 막는다
-        return skip_run(f"수집량 급감({len(prev)} → {len(curr)}건)")
+        # 일부만 받아졌을 가능성: 저장·알림 없이 중단해서 대량 오알림을 막는다.
+        # 단, 같은 건수(±1%)가 3회 연속 나오면 서울시가 실제로 줄인 것으로 보고 새 기준으로 받아들인다.
+        # (4회째부터는 실패 처리되어 캐시가 저장되지 않으므로 3회에서 판단해야 스스로 풀린다)
+        sh = load_json(SHRINK_PATH, {})
+        same = sh.get("count") and abs(sh["count"] - len(curr)) <= max(5, 0.01 * len(curr))
+        times = (sh.get("times", 0) + 1) if same else 1
+        if times < 3:
+            save_json(SHRINK_PATH, {"count": len(curr), "times": times})
+            return skip_run(f"수집량 급감({len(prev)} → {len(curr)}건, 같은 건수 {times}회)")
+        print(f"수집량 감소가 {times}회 연속 같아 새 기준으로 받아들임: {len(prev)} → {len(curr)}건")
+    if SHRINK_PATH.exists():
+        SHRINK_PATH.unlink()
     if len(prev) < 50 <= len(curr):  # 샘플 키 → 실제 키로 바뀐 경우
         first_run = True
     print(f"[{now:%Y-%m-%d %H:%M}] 서비스 {len(curr)}건 수집 (첫 실행: {first_run})")

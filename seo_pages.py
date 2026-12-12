@@ -109,7 +109,7 @@ def _row(g: dict, mode: str) -> str:
     name = e(g["names"][0]) if n == 1 else e(g["place"]) + f' <span class="n">{n}개 항목</span>'
     when = f'<b>{kdate(g["end"])}</b>까지 접수' if mode == "open" else f'<b>{kdate(g["begin"])}</b> 접수 시작'
     meta = " · ".join(x for x in (e(g["area"]), e(g["cat"])) if x)
-    link = f'<a href="{e(g["url"])}" rel="nofollow noopener" target="_blank">예약 페이지</a>' if g["url"] else ""
+    link = f'<a href="{e(g["url"])}" rel="nofollow noopener" target="_blank">예약 페이지</a>' if str(g["url"]).startswith(("http://", "https://")) else ""
     return f'<li><div class="t">{name}</div><div class="w">{when}</div><div class="m">{meta} {link}</div></li>'
 
 
