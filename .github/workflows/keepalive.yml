@@ -1,0 +1,27 @@
+name: keepalive
+
+# GitHub는 공개 저장소에서 60일 동안 활동(커밋)이 없으면 예약 실행(schedule)을 자동으로 끈다.
+# 그러면 15분마다 도는 수집도 멈추므로, 매달 1일에 날짜 한 줄을 커밋해서 활동을 남긴다.
+on:
+  schedule:
+    - cron: "17 3 1 * *"    # 매달 1일 12:17 (한국 시간)
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write       # keepalive.txt 한 줄 커밋에만 사용
+    steps:
+      - uses: actions/checkout@v4
+      - name: 활동 기록 남기기
+        run: |
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > .github/keepalive.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/keepalive.txt
+          git commit -m "keepalive: 예약 실행 유지" || exit 0
+          git push
