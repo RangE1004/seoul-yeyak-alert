@@ -12,7 +12,12 @@ import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
-BASE = "https://range1004.github.io/seoul-yeyak-alert/"
+import os
+
+# 사이트 주소. 도메인을 사면 GitHub 저장소 Settings > Secrets and variables > Actions > Variables 에
+# SITE_URL (예: https://example.com/) 하나만 추가하면 검색용 페이지·사이트맵·메인 페이지 대표 주소가 모두 바뀐다.
+DEFAULT_BASE = "https://range1004.github.io/seoul-yeyak-alert/"
+BASE = (os.environ.get("SITE_URL") or DEFAULT_BASE).strip().rstrip("/") + "/"
 MIN_GROUPS = 5        # 이보다 일정이 적으면 페이지를 만들지 않음(빈약한 페이지 방지)
 MAX_ROWS = 120        # 한 구역에 보여줄 최대 줄 수
 WD = "월화수목금토일"
@@ -243,8 +248,17 @@ def write_seo(curr: dict[str, dict], now: datetime, docs: Path) -> list[str]:
         block = _static_block(items, now, pages, gus)
         t2 = re.sub(r"<!--STATIC:BEGIN-->.*?<!--STATIC:END-->",
                     lambda _: f"<!--STATIC:BEGIN-->{block}<!--STATIC:END-->", t, flags=re.S)
+        if BASE != DEFAULT_BASE:   # 대표 주소(canonical·og·구조화 데이터)를 새 도메인으로
+            t2 = t2.replace(DEFAULT_BASE, BASE)
         if t2 != t:
             idx.write_text(t2, encoding="utf-8")
+
+    # robots.txt 의 사이트맵 주소
+    rb = docs / "robots.txt"
+    if BASE != DEFAULT_BASE and rb.exists():
+        r = rb.read_text(encoding="utf-8")
+        if DEFAULT_BASE in r:
+            rb.write_text(r.replace(DEFAULT_BASE, BASE), encoding="utf-8")
 
     # 사이트맵
     lm = now.strftime("%Y-%m-%dT%H:%M:%S+09:00")
